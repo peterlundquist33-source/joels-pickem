@@ -9,12 +9,13 @@
 </head>
 <body>
 
+<div id="site-nav"></div>
+
 <main class="box">
   <h1>Joel's Pick'em League</h1>
   <p class="note">
     Sign up or log in, then make your 4 picks against the spread for this
-    week on the next page. Scoring and the leaderboard aren't built yet —
-    those are later phases.
+    week on the next page.
   </p>
 
   <section id="auth-form">
@@ -31,21 +32,24 @@
       <button id="signup-btn" type="button">Sign up</button>
       <button id="login-btn" type="button">Log in</button>
     </div>
+    <p><button id="forgot-btn" type="button" class="link-btn">Forgot password?</button></p>
     <p id="status" class="status" role="status"></p>
+
+    <div class="auth-divider"><span>or</span></div>
+    <button id="google-btn" type="button" class="btn-google">Sign in with Google</button>
   </section>
 
   <section id="logged-in" hidden>
     <p>You are logged in as <b id="who"></b>.</p>
     <div class="btn-row">
       <a id="slate-link" class="btn-link" href="slate.html">Make your picks</a>
+      <a class="btn-link" href="standings.html">Standings</a>
       <button id="logout-btn" type="button">Log out</button>
     </div>
   </section>
 </main>
 
-<footer class="foot">
-  <a href="https://github.com/peterlundquist33-source/joels-pickem">source</a>
-</footer>
+<div id="site-footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-auth-compat.min.js"></script>
@@ -64,6 +68,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:401907218298:web:795ef076067ee1926b88c3"
 };
 </script>
+<script src="site.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
