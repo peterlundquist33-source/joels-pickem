@@ -1,0 +1,54 @@
+name: Score week
+
+# Phase 3: automated ATS scoring. Runs tools/score-week.mjs, which only ever
+# writes a week's handicapperResults/handicapperStandings once EVERY one of
+# that week's games is final (see lib/score-logic.mjs#checkWeekComplete) —
+# so running this often and most of the time finding "not complete yet" is
+# expected and harmless, same shape as tsg-pickem's scores.yml.
+#
+# Credentials: FIRESTORE_SERVICE_ACCOUNT_KEY is the JSON key for
+# joels-pickem-ci@rizzlers-pickems.iam.gserviceaccount.com (role
+# roles/datastore.user only, scoped to this one project) — a dedicated
+# service account created for this workflow, not shared with any other
+# site. Its IAM identity is what lets tools/score-week.mjs bypass Firestore
+# Security Rules on handicapperResults/handicapperStandings; everyone else,
+# including a signed-in regular user, is hard-denied by the published rules
+# (wolves-ticket-draft/firestore.rules).
+
+on:
+  schedule:
+    # Tuesday mornings, after Monday Night Football has had time to finish
+    # and be marked final. Weekly during the NFL season (Sep-Jan).
+    - cron: "0 13 * 9-12,1 2"
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "specific weekId to score, e.g. 2026-w7 (blank = check every posted week)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: score-week
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Score any complete week(s)
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.FIRESTORE_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -n "${{ github.event.inputs.week }}" ]; then
+            node tools/score-week.mjs --week "${{ github.event.inputs.week }}"
+          else
+            node tools/score-week.mjs
+          fi

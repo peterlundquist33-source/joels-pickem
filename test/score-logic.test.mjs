@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+/*
+ * Pure unit tests for lib/score-logic.mjs — no network, no Firestore. Proves
+ * the ATS grading arithmetic, the "all games must be final" gate (so a
+ * partial week never computes and leaks which games someone picked), and
+ * the standings-merge math, all independent of tools/score-week.mjs actually
+ * talking to ESPN or Firestore (that end-to-end path is exercised separately
+ * against the real project — see README.md's Phase 3 section).
+ *
+ * Usage: node test/score-logic.test.mjs
+ */
+import {
+  coveringSide,
+  gradePick,
+  summarizeUserWeek,
+  checkWeekComplete,
+  parseWeekId,
+  quarterForWeek,
+  mergeIntoStandings,
+} from '../lib/score-logic.mjs';
+
+const results = [];
+function check(name, pass, detail) {
+  results.push({ name, pass, detail });
+  console.log(`${pass ? 'PASS' : 'FAIL'} — ${name}${detail ? `: ${detail}` : ''}`);
+}
+function deepEqual(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// --- coveringSide / gradePick ---------------------------------------------
+// Home favored by 3.5, wins by 4 -> covers.
+check(
+  'coveringSide: home favored -3.5, wins by 4 -> home covers',
+  coveringSide({ spread: -3.5, homeScore: 24, awayScore: 20 }) === 'home'
+);
+// Home favored by 3.5, wins by only 2 -> doesn't cover, away covers.
+check(
+  'coveringSide: home favored -3.5, wins by only 2 -> away covers',
+  coveringSide({ spread: -3.5, homeScore: 22, awayScore: 20 }) === 'away'
+);
+// Home favored by exactly the spread -> push.
+check(
+  'coveringSide: home favored -3, wins by exactly 3 -> push',
+  coveringSide({ spread: -3, homeScore: 23, awayScore: 20 }) === 'push'
+);
+// Away favored (positive home spread), home loses by less than the spread -> home (dog) covers.
+check(
+  'coveringSide: away favored (+3.5 home spread), home loses by 2 -> home covers',
+  coveringSide({ spread: 3.5, homeScore: 20, awayScore: 22 }) === 'home'
+);
+// Pick'em (spread 0): straight-up winner covers, tie is a push.
+check(
+  "coveringSide: pick'em, home wins outright -> home covers",
+  coveringSide({ spread: 0, homeScore: 21, awayScore: 17 }) === 'home'
+);
+check(
+  "coveringSide: pick'em, exact tie -> push",
+  coveringSide({ spread: 0, homeScore: 17, awayScore: 17 }) === 'push'
+);
+
+check(
+  'gradePick: picking the side that covers is a win',
+  gradePick({ spread: -3.5, homeScore: 24, awayScore: 20 }, 'home') === 'win'
+);
+check(
+  'gradePick: picking the side that does not cover is a loss',
+  gradePick({ spread: -3.5, homeScore: 24, awayScore: 20 }, 'away') === 'loss'
+);
+check(
+  'gradePick: a push grades as push regardless of which side was picked',
+  gradePick({ spread: -3, homeScore: 23, awayScore: 20 }, 'home') === 'push' &&
+    gradePick({ spread: -3, homeScore: 23, awayScore: 20 }, 'away') === 'push'
+);
+
+// --- summarizeUserWeek ------------------------------------------------------
+{
+  const gamesWithScores = {
+    g1: { spread: -3.5, homeScore: 24, awayScore: 20 }, // home covers
+    g2: { spread: 3.5, homeScore: 20, awayScore: 22 },  // home covers (dog)
+    g3: { spread: -3, homeScore: 23, awayScore: 20 },   // push
+    g4: { spread: 0, homeScore: 14, awayScore: 21 },    // away covers
+  };
+  const picks = [
+    { gameId: 'g1', team: 'home' }, // win
+    { gameId: 'g2', team: 'away' }, // loss (home covered, they picked away)
+    { gameId: 'g3', team: 'home' }, // push
+    { gameId: 'g4', team: 'away' }, // win
+  ];
+  const summary = summarizeUserWeek(picks, gamesWithScores);
+  check('summarizeUserWeek: counts 2 correct', summary.correct === 2, JSON.stringify(summary));
+  check('summarizeUserWeek: counts 1 incorrect', summary.incorrect === 1);
+  check('summarizeUserWeek: counts 1 push', summary.push === 1);
+  check('summarizeUserWeek: graded list has all 4 picks', summary.graded.length === 4);
+
+  const fewerPicks = [{ gameId: 'g1', team: 'home' }, null, null, null];
+  const partial = summarizeUserWeek(fewerPicks, gamesWithScores);
+  check(
+    'summarizeUserWeek: null slots are skipped, not counted as anything',
+    partial.correct === 1 && partial.incorrect === 0 && partial.push === 0
+  );
+}
+
+// --- checkWeekComplete -------------------------------------------------------
+{
+  const weekGames = {
+    g1: { away: 'BUF', home: 'NE', spread: -3 },
+    g2: { away: 'DAL', home: 'PHI', spread: 1.5 },
+  };
+  const allFinal = {
+    'BUF@NE': { completed: true, awayScore: 17, homeScore: 24 },
+    'DAL@PHI': { completed: true, awayScore: 21, homeScore: 20 },
+  };
+  const { complete, gamesWithScores } = checkWeekComplete(weekGames, allFinal);
+  check('checkWeekComplete: all games final -> complete is true', complete === true);
+  check('checkWeekComplete: scores carried through keyed by gameId', gamesWithScores.g1.homeScore === 24);
+
+  const oneStillLive = {
+    'BUF@NE': { completed: true, awayScore: 17, homeScore: 24 },
+    'DAL@PHI': { completed: false, awayScore: 10, homeScore: 7 },
+  };
+  check(
+    'checkWeekComplete: one game still in progress -> whole week is NOT complete',
+    checkWeekComplete(weekGames, oneStillLive).complete === false
+  );
+
+  const oneMissingEntirely = { 'BUF@NE': { completed: true, awayScore: 17, homeScore: 24 } };
+  check(
+    'checkWeekComplete: a game missing from the finals feed entirely -> NOT complete',
+    checkWeekComplete(weekGames, oneMissingEntirely).complete === false
+  );
+}
+
+// --- parseWeekId / quarterForWeek --------------------------------------------
+check('parseWeekId: "2026-w7" -> season 2026, week 7', deepEqual(parseWeekId('2026-w7'), { season: 2026, week: 7 }));
+check('quarterForWeek: week 1 -> q1', quarterForWeek(1) === 'q1');
+check('quarterForWeek: week 4 -> q1 (boundary)', quarterForWeek(4) === 'q1');
+check('quarterForWeek: week 5 -> q2 (boundary)', quarterForWeek(5) === 'q2');
+check('quarterForWeek: week 9 -> q2 (boundary)', quarterForWeek(9) === 'q2');
+check('quarterForWeek: week 10 -> q3 (boundary)', quarterForWeek(10) === 'q3');
+check('quarterForWeek: week 13 -> q3 (boundary)', quarterForWeek(13) === 'q3');
+check('quarterForWeek: week 14 -> q4 (boundary)', quarterForWeek(14) === 'q4');
+check('quarterForWeek: week 18 -> q4', quarterForWeek(18) === 'q4');
+
+// --- mergeIntoStandings -------------------------------------------------------
+{
+  const existing = { users: { alice: { correct: 10, incorrect: 6, push: 0, weeksCounted: 4 } } };
+  const weekResults = {
+    alice: { correct: 3, incorrect: 1, push: 0 },
+    bob: { correct: 2, incorrect: 2, push: 0 },
+  };
+  const merged = mergeIntoStandings(existing, weekResults);
+  check(
+    'mergeIntoStandings: existing user is added to, not replaced',
+    deepEqual(merged.alice, { correct: 13, incorrect: 7, push: 0, weeksCounted: 5 })
+  );
+  check(
+    'mergeIntoStandings: a brand-new user starts from zero',
+    deepEqual(merged.bob, { correct: 2, incorrect: 2, push: 0, weeksCounted: 1 })
+  );
+  check('mergeIntoStandings: does not mutate the existing object', existing.users.alice.correct === 10);
+
+  const fromScratch = mergeIntoStandings(undefined, { carol: { correct: 4, incorrect: 0, push: 0 } });
+  check(
+    'mergeIntoStandings: works with no existing doc at all (fresh standings)',
+    deepEqual(fromScratch.carol, { correct: 4, incorrect: 0, push: 0, weeksCounted: 1 })
+  );
+}
+
+const allPass = results.every((r) => r.pass);
+console.log(`\n${allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'} (${results.filter((r) => r.pass).length}/${results.length})`);
+process.exit(allPass ? 0 : 1);
