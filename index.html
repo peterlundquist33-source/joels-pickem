@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Joel's Pick'em League — Phase 1: Login</title>
-<meta name="description" content="Phase 1 proof-of-concept: real per-person login for Joel's Pick'em League (Handicapper). No pick submission yet.">
+<title>Joel's Pick'em League — Log In</title>
+<meta name="description" content="Sign up or log in to Joel's Pick'em League (Handicapper) to make this week's picks.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -12,9 +12,9 @@
 <main class="box">
   <h1>Joel's Pick'em League</h1>
   <p class="note">
-    Phase 1 proof-of-concept. This page only proves real per-person login works
-    end to end (sign up, log in, see who you're logged in as). There is no
-    pick-submission UI, scoring, or leaderboard yet — those are later phases.
+    Sign up or log in, then make your 4 picks against the spread for this
+    week on the next page. Scoring and the leaderboard aren't built yet —
+    those are later phases.
   </p>
 
   <section id="auth-form">
@@ -36,7 +36,10 @@
 
   <section id="logged-in" hidden>
     <p>You are logged in as <b id="who"></b>.</p>
-    <button id="logout-btn" type="button">Log out</button>
+    <div class="btn-row">
+      <a id="slate-link" class="btn-link" href="slate.html">Make your picks</a>
+      <button id="logout-btn" type="button">Log out</button>
+    </div>
   </section>
 </main>
 

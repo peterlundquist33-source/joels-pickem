@@ -39,3 +39,92 @@ button {
 .status { min-height: 1.2em; font-size: 0.9rem; }
 .status.error { color: #b00020; }
 .foot { text-align: center; margin-top: 1rem; font-size: 0.8rem; color: #888; }
+
+/* --- Phase 2: the pick-submission slate page ----------------------------- */
+.btn-link {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  background: #f4f4f4;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  color: #222;
+  text-decoration: none;
+}
+.btn-link:hover { background: #ececec; }
+.link-btn {
+  background: none;
+  border: none;
+  color: #555;
+  text-decoration: underline;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.slate-box { max-width: 700px; }
+.slate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.slate-who { font-size: 0.85rem; color: #555; display: flex; gap: 0.75rem; align-items: baseline; }
+
+.pick-count {
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+}
+.pick-count.complete { color: #1a7a1a; }
+
+.day-heading {
+  margin: 1.5rem 0 0.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid #ccc;
+  font-size: 1.05rem;
+}
+.day-heading:first-child { margin-top: 0.5rem; }
+
+.game-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "matchup line"
+    "kickoff kickoff"
+    "buttons buttons";
+  gap: 0.25rem 0.5rem;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid #e3e3e3;
+  align-items: center;
+}
+.game-row.locked { background: #f0f0f0; color: #888; }
+.game-row.picked { background: #eef6ee; }
+.game-row.locked.picked { background: #eef0ee; }
+.matchup { grid-area: matchup; font-weight: 600; }
+.matchup .at { font-weight: 400; color: #888; margin: 0 0.15rem; }
+.line { grid-area: line; font-size: 0.9rem; color: #444; white-space: nowrap; }
+.kickoff { grid-area: kickoff; font-size: 0.75rem; color: #888; }
+.pick-buttons { grid-area: buttons; display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+.pick-btn {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.9rem;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+.pick-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.pick-btn.selected { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+
+.save-row { align-items: center; }
+
+@media (min-width: 480px) {
+  .game-row {
+    grid-template-columns: 1.5fr auto 1fr;
+    grid-template-areas:
+      "matchup line buttons"
+      "kickoff kickoff buttons";
+  }
+  .pick-buttons { margin-top: 0; }
+}

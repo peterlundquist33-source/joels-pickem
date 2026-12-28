@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joel's Pick'em League — Make Your Picks</title>
+<meta name="description" content="Pick exactly 4 games against the spread for this week.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main class="box slate-box">
+  <header class="slate-header">
+    <h1>Joel's Pick'em League</h1>
+    <div class="slate-who">
+      <span id="who"></span>
+      <button id="logout-btn" type="button" class="link-btn">Log out</button>
+    </div>
+  </header>
+
+  <p id="loading" class="note">Loading this week's games…</p>
+
+  <section id="slate" hidden>
+    <h2 id="week-title"></h2>
+    <p class="note">
+      Pick exactly 4 games against the spread. Once a game kicks off, its pick
+      locks — but your other still-open picks stay editable right up until
+      their own kickoff.
+    </p>
+
+    <p id="count-status" class="pick-count" role="status"></p>
+    <p id="error-status" class="status error" role="alert"></p>
+
+    <div id="games-container"></div>
+
+    <div class="btn-row save-row">
+      <button id="save-btn" type="button" disabled>Save picks</button>
+      <span id="save-status" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <p id="no-week" class="note" hidden>No week has been posted yet. Check back once Joel sets this week's lines.</p>
+</main>
+
+<footer class="foot">
+  <a href="https://github.com/peterlundquist33-source/joels-pickem">source</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-firestore-compat.min.js"></script>
+<script>
+/* Same shared Firebase project as index.html — see that file for why these
+   are public identifiers, not secrets. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8",
+  authDomain: "rizzlers-pickems.firebaseapp.com",
+  projectId: "rizzlers-pickems",
+  storageBucket: "rizzlers-pickems.firebasestorage.app",
+  messagingSenderId: "401907218298",
+  appId: "1:401907218298:web:795ef076067ee1926b88c3"
+};
+</script>
+<script type="module" src="slate.js"></script>
+</body>
+</html>
