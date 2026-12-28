@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joel's Pick'em League — Phase 1: Login</title>
+<meta name="description" content="Phase 1 proof-of-concept: real per-person login for Joel's Pick'em League (Handicapper). No pick submission yet.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main class="box">
+  <h1>Joel's Pick'em League</h1>
+  <p class="note">
+    Phase 1 proof-of-concept. This page only proves real per-person login works
+    end to end (sign up, log in, see who you're logged in as). There is no
+    pick-submission UI, scoring, or leaderboard yet — those are later phases.
+  </p>
+
+  <section id="auth-form">
+    <label>Email
+      <input type="email" id="email" autocomplete="email" placeholder="you@example.com">
+    </label>
+    <label>Password
+      <input type="password" id="password" autocomplete="current-password" placeholder="At least 6 characters">
+    </label>
+    <label>Display name <span class="muted">(only used on sign up)</span>
+      <input type="text" id="display-name" autocomplete="name" placeholder="Your name">
+    </label>
+    <div class="btn-row">
+      <button id="signup-btn" type="button">Sign up</button>
+      <button id="login-btn" type="button">Log in</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <section id="logged-in" hidden>
+    <p>You are logged in as <b id="who"></b>.</p>
+    <button id="logout-btn" type="button">Log out</button>
+  </section>
+</main>
+
+<footer class="foot">
+  <a href="https://github.com/peterlundquist33-source/joels-pickem">source</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-firestore-compat.min.js"></script>
+<script>
+/* Same shared Firebase project as Peter's other sites (Rizzlers Pick'ems,
+   wolves-ticket-draft, wedding planner, Cousins Christmas, Beat the Board).
+   Public identifiers, not secrets. This is the first site in that project to
+   turn on real Firebase Authentication — the other five stay account-less. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8",
+  authDomain: "rizzlers-pickems.firebaseapp.com",
+  projectId: "rizzlers-pickems",
+  storageBucket: "rizzlers-pickems.firebasestorage.app",
+  messagingSenderId: "401907218298",
+  appId: "1:401907218298:web:795ef076067ee1926b88c3"
+};
+</script>
+<script src="app.js"></script>
+</body>
+</html>

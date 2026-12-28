@@ -1,0 +1,41 @@
+/* Bare-bones on purpose — Phase 1 proves login works, not what it looks like. */
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 2rem 1rem;
+  background: #f4f4f4;
+  color: #222;
+}
+.box {
+  max-width: 420px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 1.5rem;
+}
+h1 { font-size: 1.3rem; margin-top: 0; }
+.note { font-size: 0.85rem; color: #555; }
+.muted { color: #888; font-weight: normal; }
+label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+}
+.btn-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+button {
+  padding: 0.5rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.status { min-height: 1.2em; font-size: 0.9rem; }
+.status.error { color: #b00020; }
+.foot { text-align: center; margin-top: 1rem; font-size: 0.8rem; color: #888; }

@@ -1,0 +1,65 @@
+// ---- Joel's Pick'em League "Handicapper" ----------------------------------
+// The one new thing in this project: real per-person Firebase Auth (the
+// other five sites here have no accounts at all). Two collections:
+// handicapperWeeks (schedule/lines, public-write like the rest of this
+// project's admin data) and handicapperPicks (per-user picks, real auth,
+// per-field kickoff lock). Phase 1 proof-of-concept — no scoring/leaderboard
+// rules yet, those come with that phase.
+//
+// The lock: games live in handicapperWeeks/{weekId}.games, keyed by gameId
+// (a map, not a list — rules have no loop/filter, so lookups must be O(1) by
+// key). Picks live one doc per user per week at
+// handicapperPicks/{weekId}/users/{uid}, with four fixed slots (pick1..4,
+// matching the real "exactly 4 picks" rule) rather than a dynamic map, for
+// the same reason. A slot can only change while BOTH the game it currently
+// points at (if any) and the game it's changing to (if any) haven't kicked
+// off yet — so one locked slot never blocks the other three.
+function handicapperGameKickoff(weekId, gameId) {
+  return get(/databases/$(database)/documents/handicapperWeeks/$(weekId)).data.games.get([gameId, 'kickoff'], request.time);
+}
+function handicapperPickValueOk(v) {
+  return v == null
+         || (v is map && v.keys().hasOnly(['gameId', 'team'])
+             && v.gameId is string
+             && v.team in ['away', 'home']);
+}
+function handicapperSlotWritable(weekId, field) {
+  let newVal = field in request.resource.data ? request.resource.data[field] : null;
+  let oldVal = resource != null && field in resource.data ? resource.data[field] : null;
+  return newVal == oldVal
+         || (handicapperPickValueOk(newVal)
+             && (oldVal == null || request.time < handicapperGameKickoff(weekId, oldVal.gameId))
+             && (newVal == null || request.time < handicapperGameKickoff(weekId, newVal.gameId)));
+}
+match /handicapperWeeks/{weekId} {
+  allow read: if true;
+  allow write: if request.resource.data.keys().hasOnly(['season', 'week', 'games'])
+               && request.resource.data.season is int
+               && request.resource.data.week is int
+               && request.resource.data.week >= 1 && request.resource.data.week <= 18
+               && request.resource.data.games is map
+               && request.resource.data.games.size() <= 20;
+  allow delete: if false;
+}
+match /handicapperPicks/{weekId}/users/{uid} {
+  allow read: if request.auth != null && request.auth.uid == uid;
+  allow create, update: if request.auth != null
+               && request.auth.uid == uid
+               && request.resource.data.keys().hasOnly(['week', 'uid', 'pick1', 'pick2', 'pick3', 'pick4', 'updatedAt'])
+               && (!('week' in request.resource.data) || request.resource.data.week is string)
+               && (!('uid' in request.resource.data) || request.resource.data.uid == uid)
+               && handicapperSlotWritable(weekId, 'pick1')
+               && handicapperSlotWritable(weekId, 'pick2')
+               && handicapperSlotWritable(weekId, 'pick3')
+               && handicapperSlotWritable(weekId, 'pick4');
+  allow delete: if false;
+}
+match /handicapperUsers/{uid} {
+  allow read: if true;
+  allow create, update: if request.auth != null
+               && request.auth.uid == uid
+               && request.resource.data.keys().hasOnly(['displayName', 'createdAt'])
+               && request.resource.data.displayName is string
+               && request.resource.data.displayName.size() <= 60;
+  allow delete: if false;
+}
