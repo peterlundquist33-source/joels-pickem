@@ -91,3 +91,43 @@ owner. Not required for the Phase 1 login proof itself — the login page
 writes it on signup as a second, simpler confirmation that real Auth +
 Firestore work together end to end — but it's the only piece of this phase
 that writes anything beyond the lock-enforcement test's own throwaway data.
+
+## `handicapperResults/{weekId}` (Phase 3)
+
+```
+{
+  week: "2026-w7",
+  computedAt: "2026-11-10T13:00:00.000Z",
+  users: {
+    "<uid>": { correct: 3, incorrect: 1, push: 0 },
+    ...
+  }
+}
+```
+
+Written exactly once per week, only by `tools/score-week.mjs` running as a
+trusted backend (a GCP service account, not a Firebase Auth user — see
+README.md's Phase 3 section), and only once every game in that week is
+final. Public read; `allow write: if false` for every normal client, with no
+exception — not even the doc's own correct answer is derivable from here,
+since it's counts only, never which games. `handicapperPicks` above is what
+stays private forever; this is the only thing ever computed from it that
+becomes visible.
+
+## `handicapperStandings/{season|q1|q2|q3|q4}` (Phase 3)
+
+```
+{
+  updatedAt: "2026-11-10T13:00:01.000Z",
+  users: {
+    "<uid>": { correct: 24, incorrect: 8, push: 2, weeksCounted: 8 },
+    ...
+  }
+}
+```
+
+Same write restriction as `handicapperResults` (same backend, same
+public-read/no-write rule). `season` accumulates every scored week;
+`q1`..`q4` accumulate only the weeks `lib/score-logic.mjs#quarterForWeek`
+assigns to that quarter — see that function's doc comment for the current
+(unconfirmed) week-range assumption.
