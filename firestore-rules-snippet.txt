@@ -63,3 +63,17 @@ match /handicapperUsers/{uid} {
                && request.resource.data.displayName.size() <= 60;
   allow delete: if false;
 }
+
+// Phase 3: automated scoring output. Public read; write: if false for every
+// normal client (authenticated or not — verified live). Only the trusted
+// backend (tools/score-week.mjs run from GitHub Actions, authenticating as a
+// service account and writing via the Firestore REST API directly, which is
+// IAM-authorized and bypasses these rules entirely) ever writes here.
+match /handicapperResults/{weekId} {
+  allow read: if true;
+  allow write: if false;
+}
+match /handicapperStandings/{period} {
+  allow read: if true;
+  allow write: if false;
+}
