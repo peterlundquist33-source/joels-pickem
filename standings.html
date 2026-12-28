@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joel's Pick'em League — Standings</title>
+<meta name="description" content="Season and quarterly ATS standings for Joel's Pick'em League.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="site-nav"></div>
+
+<main class="box standings-box">
+  <h1>Standings</h1>
+  <p class="note">
+    Correct / incorrect / push against the spread, split by quarter and for
+    the full season. Only these aggregate numbers are ever public — nobody's
+    individual picks are shown here or anywhere else, before or after a
+    week locks.
+  </p>
+
+  <div class="standings-tabs" role="tablist">
+    <button class="standings-tab active" data-period="season" type="button">Season</button>
+    <button class="standings-tab" data-period="q1" type="button">Q1</button>
+    <button class="standings-tab" data-period="q2" type="button">Q2</button>
+    <button class="standings-tab" data-period="q3" type="button">Q3</button>
+    <button class="standings-tab" data-period="q4" type="button">Q4</button>
+  </div>
+
+  <p id="loading" class="note">Loading standings…</p>
+  <p id="empty" class="note" hidden>No standings yet — they're computed automatically once a week's games are all final. Check back after this week's Monday night game wraps up.</p>
+  <p id="updated" class="note" hidden></p>
+
+  <div class="table-scroll">
+    <table class="data-table" id="standings-table" hidden>
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Correct</th><th>Incorrect</th><th>Push</th><th>Win %</th><th>Weeks</th></tr>
+      </thead>
+      <tbody id="standings-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-firestore-compat.min.js"></script>
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8",
+  authDomain: "rizzlers-pickems.firebaseapp.com",
+  projectId: "rizzlers-pickems",
+  storageBucket: "rizzlers-pickems.firebasestorage.app",
+  messagingSenderId: "401907218298",
+  appId: "1:401907218298:web:795ef076067ee1926b88c3"
+};
+</script>
+<script src="site.js"></script>
+<script type="module" src="standings.js"></script>
+</body>
+</html>

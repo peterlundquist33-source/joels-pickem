@@ -11,82 +11,140 @@ actual kickoff time, period.** That has to be enforced for real, server-side
 — not just hidden in the UI — because this is a real competitive pool, not a
 handful of trusted friends.
 
-## This is Phase 1 + 2 so far
-
-Full scope (automated ATS scoring, leaderboard with quarter/season
-breakpoints) is designed but **not built yet**. These two phases prove the
-hard/novel parts work against real infrastructure and get picks collectable:
+## Status: Phases 1-3 built
 
 1. **Real per-person login.** `index.html` + `app.js` — sign up, log in, log
-   out, see "you are logged in as X". Firebase Auth (email/password).
+   out, Google Sign-In (client-wired; see "Known gap" below), LOCAL auth
+   persistence, password reset. Firebase Auth is live for real on
+   `rizzlers-pickems` (confirmed end to end — see "Phase 1/2 verification").
 2. **Real server-side per-field kickoff lock.** Firestore Security Rules
-   (published from the combined rules file in `wolves-ticket-draft`, this
-   project's shared Firebase rules repo) that make a single pick field
-   permanently read-only the instant its game's kickoff passes — while
-   every other still-future pick in the same user+week document stays fully
-   editable. See `data-model.md` for exactly how, and why the rules are
-   shaped around four fixed slots and a map-keyed schedule rather than
-   anything dynamic (Firestore rules have no loops or filters).
-3. **The pick-submission UI** (this phase) — see below.
+   (published from the combined rules file in `wolves-ticket-draft`) make a
+   single pick field permanently read-only the instant its game's kickoff
+   passes, while every other still-future pick in the same document stays
+   fully editable. See `data-model.md`.
+3. **The pick-submission UI.** `slate.html` / `slate.js` — picks save
+   automatically the instant you make them (no Submit button), a live
+   "N of 4 picked" counter, and locked games render unmistakably (greyed,
+   dashed border, a LOCKED badge, your existing pick shown as plain text —
+   no clickable buttons at all once a game has kicked off).
+4. **Visual system.** Ported from `chabels-dynasty`'s shared chrome (nav bar,
+   stroke-icon sprite, dark palette, card layout) via `site.js` + `styles.css`
+   — same tokens/components, this site's own nav items and content. A
+   "HANDICAPPER" wordmark sits in the nav logo and footer.
+5. **Automated ATS scoring (Phase 3).** See below.
 
-`test/lock-enforcement.test.mjs` is the actual proof of (2): it talks to the
-real `rizzlers-pickems` Firestore project over the public REST API using a
-throwaway test user's own ID token (not the Admin SDK, not a
-service-account bypass), seeds one game with a near-future kickoff,
-confirms a pick write succeeds before kickoff, confirms the identical write
-is rejected with `PERMISSION_DENIED` after kickoff, and confirms a
-different, still-future pick in the same document stays writable. Run it
-with `node test/lock-enforcement.test.mjs`.
+## Phase 1/2 verification
 
-## Phase 2: the pick-submission UI
+`test/lock-enforcement.test.mjs` talks to the real `rizzlers-pickems`
+Firestore project over the public REST API using a throwaway test user's own
+ID token, seeds one game with a near-future kickoff, confirms a pick write
+succeeds before kickoff and is rejected with `PERMISSION_DENIED` after
+kickoff, and confirms a different still-future pick in the same document
+stays writable. Run it with `node test/lock-enforcement.test.mjs` — it passes
+live as of this write-up (Firebase Authentication email/password is enabled
+for the project; an earlier hand-off note claiming otherwise was stale).
 
-Built on top of Phase 1 without touching its login flow or the rules. New
-files:
+Note: that test (pre-existing, not part of this pass) doesn't clean up its
+own throwaway `handicapperWeeks`/`handicapperPicks` test docs or Auth user
+afterward — harmless (they don't match any real `<season>-w<week>` id and
+won't be picked up by `loadCurrentWeek()` or the Phase 3 scorer, which only
+looks at `<season>-w<week>`-shaped ids), but worth fixing if this test gets
+touched again.
 
-- `slate.html` / `slate.js` — the weekly slate. Guards itself behind the same
-  Firebase Auth session index.html establishes (`onAuthStateChanged`,
-  redirects to `index.html` if nobody's signed in) rather than building a
-  second login flow. Fetches the highest-`(season, week)` doc currently in
-  `handicapperWeeks`, groups its games by `slate` (Thursday/Sunday/Monday,
-  matching the real old pool sheets), shows each game's spread as
-  "Favored Team -N" or "Pick" for a pick'em game, lets the user pick exactly
-  4 games total for the week (not 4 per day), and writes
-  `handicapperPicks/{weekId}/users/{uid}` in the `pick1..pick4` shape the
-  deployed rules expect. A game whose kickoff has passed renders greyed out
-  with its current pick (if any) visible but not clickable — the same lock
-  the server enforces, reflected in the UI rather than just left for the
-  rules to silently reject.
-- `lib/pick-state.mjs` — the exactly-4-picks / per-game-lock selection logic,
-  as pure functions with no Firebase or DOM dependency. Unit-tested directly:
-  `node test/pick-state.test.mjs`.
-- `lib/slate-render.mjs` — grouping games by day and building the spread/
-  "Pick" label text, also pure. Unit-tested against the real seeded week:
-  `node test/slate-render.test.mjs`.
-- `lib/team-names.mjs` — abbreviation → display name (`"Buffalo"`, not
-  `"BUF"`), for the sheet-style spread line.
-- `data/week-2026-w17.json` + `tools/seed-sample-week.mjs` — one sample week
-  seeded into the real `handicapperWeeks` collection (public-write, no Auth
-  needed, same trust model as the rest of this shared project's admin data —
-  see data-model.md). Team matchups and kickoff times are the real 2026 NFL
-  week 17 schedule (same ESPN-derived source nfl-pickem's
-  `tools/fetch_schedule.py` bakes into `lib/schedule-2026.json`); spreads and
-  favored sides are invented, since no live odds feed is wired up yet. Run
-  `node tools/seed-sample-week.mjs` to (re-)publish it, or point it at a
-  different week JSON as an argument.
+## Known gap: Google Sign-In needs one console click
 
-Known gap carried over from Phase 1, **unchanged by this phase**: Firebase
-Authentication still isn't flipped on for `rizzlers-pickems`, so sign-up/
-log-in on `index.html` fail with `CONFIGURATION_NOT_FOUND` and `slate.html`
-can never get past its auth guard yet. The slate itself has been verified as
-far as that allows: the sample week renders correctly from the live
-`handicapperWeeks/2026-w17` doc (see `test/slate-render.test.mjs`, run
-against the real seeded JSON), the exactly-4 selection and per-game lock
-logic is fully unit-tested (`test/pick-state.test.mjs`), and the pick write
-payload shape was checked field-for-field against the live
-`firestore-rules-snippet.txt` allow-list. None of that required Auth to be
-on. What couldn't be exercised yet is an actual end-to-end save from a real
-logged-in browser session — that's still blocked on the same console toggle
-Phase 1 flagged.
+The client code (`app.js`'s `google-btn` handler, `firebase.auth
+.GoogleAuthProvider` + `signInWithPopup`) is fully wired and will work the
+moment the provider is turned on — no further code changes needed. Turning
+it on itself needs a human in **Firebase Console → Authentication → Sign-in
+method → Google → Enable** (pick a support email, Save), because that
+console flow is what provisions the actual OAuth 2.0 web client id/secret
+pair Identity Platform's `defaultSupportedIdpConfigs.create` API requires —
+there's no public API to mint that credential pair from outside the console.
+(For reference: the Identity Toolkit Admin API itself was not enabled for
+this project and had to be turned on via `serviceusage.services.enable` to
+even get this far — that part's done; only the actual provider toggle is
+left, and it's a one-time, ~30-second console action.)
+
+## Phase 3: automated ATS scoring
+
+Requirements: (a) a week's results only compute once **every** game in it is
+final — never a partial update, which would leak which specific games
+someone picked; (b) individual picks are never visible to anyone but their
+owner, not even after the week locks (unchanged from Phase 1/2 — re-verified
+live, see below); (c) only aggregate correct/incorrect/push counts become
+public, rolled into standings split by **quarter and full season**.
+
+**Architecture.** This is a static site with no server, so the actual
+scoring computation has to run as a trusted backend step, not a
+client-trusted Firestore write (a malicious/buggy client could otherwise
+fake a perfect record). `.github/workflows/score.yml` runs
+`tools/score-week.mjs` on a weekly schedule (Tuesday mornings, after Monday
+Night Football has had time to finalize) plus `workflow_dispatch`. It
+authenticates as a dedicated GCP service account —
+`joels-pickem-ci@rizzlers-pickems.iam.gserviceaccount.com`, role
+`roles/datastore.user` only, scoped to this one project, key stored as the
+repo secret `FIRESTORE_SERVICE_ACCOUNT_KEY` — and mints its own Firestore
+access token straight from that key
+(`lib/firestore-admin.mjs#mintAccessToken`, RS256-signed JWT exchanged at
+Google's token endpoint, no third-party deps). A service-account-authorized
+request is an IAM identity, not a Firebase Auth user, so it bypasses
+Firestore Security Rules entirely — the exact Admin-bypass pattern
+`gog api call firestore v1 ...` uses interactively, just reachable
+unattended from CI.
+
+**What it does**, per candidate week (every `handicapperWeeks` doc that
+doesn't have a `handicapperResults` doc yet):
+1. Fetch that week's NFL scores from ESPN (`lib/fetch-nfl-finals.mjs`, same
+   `cdn.espn.com/core/nfl/scoreboard` endpoint and reasoning tsg-pickem's
+   `tools/scores.py` uses — `site.api.espn.com` 403s non-browser clients).
+2. `lib/score-logic.mjs#checkWeekComplete` — if any game is missing or not
+   yet final, skip the whole week (requirement a).
+3. List every user's picks for that week (via the Admin-bypass path — the
+   only way to read everyone's picks across users at once, since
+   `handicapperPicks` stays owner-read-only forever).
+4. Grade each pick against the spread (`lib/score-logic.mjs#gradePick` —
+   `spread` is always home-relative; see that file's doc comment for the
+   worked examples) and write `handicapperResults/{weekId}`: `{ week,
+   computedAt, users: { uid: {correct, incorrect, push} } }` — correct/
+   incorrect/push counts only, never which games.
+5. Merge into `handicapperStandings/season` and `handicapperStandings/{q1..q4}`
+   (`lib/score-logic.mjs#mergeIntoStandings`).
+
+**Quarter boundaries — unconfirmed assumption.** `quarterForWeek()` currently
+splits an 18-week season as Q1 weeks 1-4, Q2 weeks 5-9, Q3 weeks 10-13, Q4
+weeks 14-18 (4/5/4/5, as even as 18÷4 allows). This was **not** checked
+against Joel's real quarter-boundary emails — that context wasn't available
+this pass. If the real pool uses different week ranges, only
+`quarterForWeek()` needs to change; nothing else depends on the specific
+boundaries.
+
+**Rules.** `handicapperResults/{weekId}` and `handicapperStandings/{period}`
+are public-read, `allow write: if false` for every normal client —
+published in `wolves-ticket-draft/firestore.rules` and mirrored in
+`firestore-rules-snippet.txt` here. Verified live (not just reasoned about):
+an unauthenticated client AND a regular authenticated user both get
+`PERMISSION_DENIED` trying to write either collection; `handicapperPicks`
+read-rejects a second user reading a first user's picks (unchanged, requirement
+b holds); the other five sites sharing this Firebase project (confirmed:
+`weeks`, `wolvesdraft`) still read fine after the rules republish.
+
+**End-to-end test.** `test/score-week-integration.test.mjs` seeds a real
+throwaway fully-final week (season `9999`, can't collide with a real week)
+with two games and two users' picks into the live project, runs the actual
+`tools/score-week.mjs` CLI against it via `--finals-file` (so it doesn't need
+a real ESPN week), reads back the computed `handicapperResults` doc over the
+public REST API and checks the correct/incorrect/push counts are
+arithmetically right, confirms a regular authenticated user is rejected
+writing to it, and deletes every doc and Auth user it created. Needs
+`GOOGLE_SERVICE_ACCOUNT_KEY_FILE` set to a copy of the service-account key.
+Pure math (no network) is separately covered by `test/score-logic.test.mjs`
+and `test/standings-render.test.mjs`.
+
+**Standings page.** `standings.html` / `standings.js` — season/Q1-Q4 tabs,
+reads `handicapperStandings` directly (public, no auth needed to view),
+looks up display names from `handicapperUsers`, sorted by ATS win%
+(`lib/standings-render.mjs`).
 
 ## Infra
 
@@ -95,30 +153,16 @@ serves five of Peter's other static sites (wolves-ticket-draft, the wedding
 planner, Cousins Christmas potluck, Players League Beat the Board, Chabels
 Dynasty's Dynasty Roulette leaderboard). None of those five have user
 accounts; this is the first site in the project to turn on real Firebase
-Authentication. That's safe to add without touching the other five: Auth is
-a separate product from Firestore, and every existing collection's rules
-are plain shape/size checks that never reference `request.auth` — adding
-Auth to the project doesn't change how any of those rules evaluate.
+Authentication. Collections are prefixed `handicapper*` (Joel's own name for
+the pool) so they can't collide with the `weeks`/`picks`/`scores` collections
+Rizzlers Pick'ems already has in the same database — see `data-model.md`.
 
-Collections are prefixed `handicapper*` (Joel's own name for the pool) so
-they can't collide with the `weeks`/`picks`/`scores` collections Rizzlers
-Pick'ems already has in the same database — see `data-model.md`.
+## Tests
 
-## Known gaps as of Phase 2 hand-off
-
-- **Firebase Authentication has never been turned on for `rizzlers-pickems`
-  at all** (confirmed live: `accounts:signUp` returns
-  `CONFIGURATION_NOT_FOUND`, not "provider disabled" — the product itself
-  needs its one-time initial setup). Someone with console access to the
-  project needs to open **Firebase console → Authentication → Get started →
-  enable Email/Password**, once.
-- The updated combined rules (`wolves-ticket-draft/firestore.rules`) need to
-  actually be published to the live project before the lock-enforcement
-  test can run for real — either via the Rules API (same `gog api call`
-  pattern used for this project's other rule updates) or by pasting the
-  file into **Firebase console → Firestore Database → Rules → Publish**,
-  same as this project's existing documented fallback.
-- Until both of those happen, `test/lock-enforcement.test.mjs` cannot pass —
-  there is no test user to create and no rule to enforce the lock yet. The
-  script itself, the rules, and the data model are complete and ready; only
-  that one-time project setup is outstanding.
+- `node test/pick-state.test.mjs` — exactly-4-picks / per-game-lock logic (pure).
+- `node test/slate-render.test.mjs` — day-grouping / spread-label logic (pure).
+- `node test/score-logic.test.mjs` — ATS grading / standings-merge math (pure).
+- `node test/standings-render.test.mjs` — standings sort/rank logic (pure).
+- `node test/lock-enforcement.test.mjs` — real Firestore, proves the kickoff lock.
+- `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=... node test/score-week-integration.test.mjs`
+  — real Firestore, proves the Phase 3 scoring pipeline end to end.
