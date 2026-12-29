@@ -1,4 +1,4 @@
-/* Joel's Pick'em League — shared site chrome (nav + footer + icon sprite).
+/* The Handicapper — shared site chrome (nav + footer + icon sprite).
  *
  * Ported from the same chrome/style system as Peter's chabels-dynasty site
  * (js/site.js there) — same approach (inline stroke-icon sprite, fixed nav
@@ -42,7 +42,7 @@
   var nav = frag(
     '<nav class="nav" aria-label="Primary">' +
       '<div class="nav-inner">' +
-        '<a href="index.html" class="nav-logo">HANDICAPPER<span class="sub">Joel\'s Pick\'em League</span></a>' +
+        '<a href="index.html" class="nav-logo">THE HANDICAPPER<span class="sub">NFL Pick\'em Pool</span></a>' +
         '<span class="nav-toggle" role="button" tabindex="0" aria-label="Menu"><span></span><span></span><span></span></span>' +
         '<div class="nav-links">' + links + '</div>' +
       '</div>' +
@@ -60,8 +60,8 @@
   });
 
   var footer = frag(
-    '<footer class="footer"><p><span class="accent">HANDICAPPER</span>' +
-    ' — Joel\'s Pick\'em League &middot; <a href="https://github.com/peterlundquist33-source/joels-pickem">source</a></p></footer>');
+    '<footer class="footer"><p><span class="accent">THE HANDICAPPER</span>' +
+    ' &middot; <a href="https://github.com/peterlundquist33-source/joels-pickem">source</a></p></footer>');
   var fmount = document.getElementById('site-footer');
   if (fmount) fmount.replaceWith(footer);
   else document.body.appendChild(footer);

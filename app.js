@@ -1,4 +1,4 @@
-/* Login page logic for Joel's Pick'em League.
+/* Login page logic for The Handicapper.
  *
  * Phase 1 proved sign up / log in / log out against real Firebase Auth
  * (email/password). This phase (UX polish) adds: LOCAL persistence (stay

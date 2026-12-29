@@ -1,4 +1,4 @@
-/* Standings page for Joel's Pick'em League. Reads handicapperStandings
+/* Standings page for The Handicapper. Reads handicapperStandings
  * (public read, write-denied for every normal client — see
  * wolves-ticket-draft/firestore.rules) and handicapperUsers for display
  * names. No auth required to view — standings are public by design (only

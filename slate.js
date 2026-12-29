@@ -1,4 +1,4 @@
-/* The pick-submission UI for Joel's Pick'em League.
+/* The pick-submission UI for The Handicapper.
  *
  * Reuses the same Firebase Auth session index.html/app.js establishes (one
  * continuous site, not a second login flow) — this page just guards itself
