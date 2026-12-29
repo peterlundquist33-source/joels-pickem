@@ -21,6 +21,7 @@ import {
   quarterCountdownText,
   mergeIntoStandings,
   fullParticipationWeeks,
+  moneyTierLabels,
 } from '../lib/score-logic.mjs';
 
 const results = [];
@@ -240,6 +241,25 @@ check(
 check(
   'fullParticipationWeeks: season with no weeksScoredThisSeason supplied -> 0 (nobody eligible yet), not 18',
   fullParticipationWeeks('season') === 0
+);
+
+// --- moneyTierLabels -------------------------------------------------------
+// Real pool rule, confirmed by Peter 2026-12-29: season and each quarter
+// pay 1st-4th; the separate Weeks 17/18 contest pays ONLY 1st/2nd — no
+// 3rd/4th prize exists for that period, so standings.js's inline place
+// badges must stop at 2 there and never show a 3rd/4th badge.
+check('moneyTierLabels: season -> 4 tiers, 1st through 4th', deepEqual(moneyTierLabels('season'), ['1st', '2nd', '3rd', '4th']));
+check('moneyTierLabels: q1 -> 4 tiers', deepEqual(moneyTierLabels('q1'), ['1st', '2nd', '3rd', '4th']));
+check('moneyTierLabels: q2 -> 4 tiers', deepEqual(moneyTierLabels('q2'), ['1st', '2nd', '3rd', '4th']));
+check('moneyTierLabels: q3 -> 4 tiers', deepEqual(moneyTierLabels('q3'), ['1st', '2nd', '3rd', '4th']));
+check('moneyTierLabels: q4 -> 4 tiers', deepEqual(moneyTierLabels('q4'), ['1st', '2nd', '3rd', '4th']));
+check(
+  'moneyTierLabels: weeks17_18 -> ONLY 2 tiers (1st/2nd), never 3rd/4th',
+  deepEqual(moneyTierLabels('weeks17_18'), ['1st', '2nd'])
+);
+check(
+  'moneyTierLabels: weeks17_18 tier list never contains "3rd" or "4th"',
+  !moneyTierLabels('weeks17_18').includes('3rd') && !moneyTierLabels('weeks17_18').includes('4th')
 );
 
 const allPass = results.every((r) => r.pass);

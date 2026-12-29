@@ -489,6 +489,50 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   line-height: 1.55;
 }
 
+/* Inline standings-row badges (2026-12-29, Peter's ask): real money-place
+ * markers directly on the row, not just named in the prose callout above.
+ * Same pill-chip language as .lock-badge on slate.html (solid color, white
+ * text, uppercase mono, rounded-full) — this site's one existing pattern
+ * for small inline badges, reused rather than a new one invented. */
+.place-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--pos);
+  border: 1px solid var(--pos);
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+.place-badge .icon { width: 0.85em; height: 0.85em; }
+
+/* The Norm's badge is deliberately NOT another numbered-tier pill — it's a
+ * consolation/joke prize, not a top finish, so it gets a different visual
+ * language entirely: a muted outline chip (dashed border, no icon, no
+ * solid fill) rather than .place-badge's solid colored pill. */
+.norm-badge {
+  display: inline-block;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--surface-2);
+  border: 1px dashed var(--line-2);
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+
 .standings-tabs { display: flex; gap: 0.4rem; margin: 1.4rem 0 1.5rem; flex-wrap: wrap; }
 .standings-tab {
   font-family: var(--font-body);

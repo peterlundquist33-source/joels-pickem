@@ -8,7 +8,7 @@
 import { rankStandings, findNormHolder } from './lib/standings-render.mjs';
 import { mostRecentResult } from './lib/results-banner.mjs';
 import { pickCurrentWeek } from './lib/current-week.mjs';
-import { quarterCountdownText, fullParticipationWeeks } from './lib/score-logic.mjs';
+import { quarterCountdownText, fullParticipationWeeks, moneyTierLabels } from './lib/score-logic.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const db = firebase.firestore();
@@ -124,13 +124,32 @@ async function loadPeriod(period) {
   return standingsCache[period];
 }
 
-function renderRows(ranked) {
+/** Inline row badges (Peter's ask, 2026-12-29): real money-place markers
+ * directly on the standings rows, closer to how Joel's actual historical
+ * result emails read ("Congratulations Chad, Ian, Paul D, Ryan E & Noah
+ * cashin in Q4"). `tiers` is this period's real prize-tier list from
+ * lib/score-logic.mjs#moneyTierLabels — index i (0-based rank) gets that
+ * tier's badge, or none once i runs past the list (e.g. ranks 3rd/4th on
+ * weeks17_18, which has no 3rd/4th prize at all). `normUid` — the Norm
+ * holder's uid, or null/undefined if nobody's eligible yet this period —
+ * gets a visually distinct consolation-prize badge instead of a numbered
+ * tier, since it's a different kind of thing (a joke prize, not a top
+ * finish), styled from .norm-badge rather than .place-badge in styles.css. */
+function renderRows(ranked, period, normUid) {
   bodyEl.innerHTML = '';
+  const tiers = moneyTierLabels(period);
   ranked.forEach((row, i) => {
     const tr = document.createElement('tr');
+    const tierLabel = tiers[i];
+    const placeBadge = tierLabel
+      ? ` <span class="place-badge"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>${tierLabel}</span>`
+      : '';
+    const normBadge = normUid && row.uid === normUid
+      ? ` <span class="norm-badge">The Norm</span>`
+      : '';
     tr.innerHTML = `
       <td class="rank">${i + 1}</td>
-      <td class="name">${row.name}</td>
+      <td class="name">${row.name}${placeBadge}${normBadge}</td>
       <td>${row.correct}</td>
       <td>${row.incorrect}</td>
       <td>${row.push}</td>
@@ -145,19 +164,39 @@ function renderRows(ranked) {
 // tracks real payments; money is handled by a third party, as always.
 const NORM_AMOUNTS = { q1: 70, q2: 70, q3: 70, q4: 70, weeks17_18: 50, season: 180 };
 
-/** Feature: "The Norm" callout — who currently holds the period's
- * last-place consolation prize, per the real pool rule that you're only
- * eligible for ANY prize in a period (Norm included) if you played every
- * week of it. Uses the tab button's own visible label (e.g. "Q1", "Weeks
- * 17/18", "Season") so the wording never drifts from what's already on the
- * page. Fails silently like the other soft features on this page — a
- * lookup error hides the callout rather than blocking the rest of the
- * page. */
-async function showNormCallout(period, usersMap) {
+/** Who (if anyone) holds the period's Norm — same eligibility rule
+ * (findNormHolder) every other Norm feature on this page uses, computed
+ * once per showPeriod() call so the row badge (renderRows) and the prose
+ * callout (showNormCallout, below) can never disagree with each other.
+ * -> null on any lookup error, same as "nobody's eligible yet" — the safe
+ * default that just hides the badge/callout rather than showing something
+ * possibly wrong. */
+async function computeNorm(period, usersMap) {
   try {
     const weeksScoredThisSeason = period === 'season' ? await getWeeksScoredThisSeason() : 0;
     const fullWeeks = fullParticipationWeeks(period, weeksScoredThisSeason);
-    const norm = findNormHolder(usersMap, names, fullWeeks);
+    return findNormHolder(usersMap, names, fullWeeks);
+  } catch (err) {
+    console.error('Could not compute the Norm holder:', err);
+    return null;
+  }
+}
+
+/** Feature: "The Norm" callout — who currently holds the period's
+ * last-place consolation prize, per the real pool rule that you're only
+ * eligible for ANY prize in a period (Norm included) if you played every
+ * week of it. Takes the already-computed `norm` (see computeNorm above)
+ * rather than recomputing it, so this never does a second, possibly
+ * inconsistent lookup from the row badge. Now that the holder's name is
+ * already called out inline on their row (the norm-badge), this callout
+ * only repeats the name in the "still early, nobody's eligible yet" case —
+ * once there IS a holder, it just adds the flavor ($ amount) the badge has
+ * no room for, instead of restating the same fact twice in two visually
+ * competing ways. Uses the tab button's own visible label (e.g. "Q1",
+ * "Weeks 17/18", "Season") so the wording never drifts from what's already
+ * on the page. Fails silently like the other soft features on this page. */
+function showNormCallout(period, norm) {
+  try {
     const tabLabel = document.querySelector(`.standings-tab[data-period="${period}"]`).textContent;
 
     if (!norm) {
@@ -167,12 +206,12 @@ async function showNormCallout(period, usersMap) {
     }
 
     const amount = NORM_AMOUNTS[period];
-    let text = `The Norm (${tabLabel} consolation prize) — ${norm.name} currently holds it.`;
+    let text = `The Norm (${tabLabel} consolation prize) — marked on the row above.`;
     if (amount) text += ` Historically worth $${amount} — bragging rights nobody wants, not a balance tracked here.`;
     normCalloutEl.textContent = text;
     normCalloutEl.hidden = false;
   } catch (err) {
-    console.error('Could not compute the Norm callout:', err);
+    console.error('Could not render the Norm callout:', err);
     normCalloutEl.hidden = true;
   }
 }
@@ -192,14 +231,15 @@ async function showPeriod(period) {
     return;
   }
   const ranked = rankStandings(usersMap, names);
-  renderRows(ranked);
+  const norm = await computeNorm(period, usersMap);
+  renderRows(ranked, period, norm ? norm.uid : null);
   tableEl.hidden = false;
   if (doc.updatedAt) {
     const dt = doc.updatedAt.toDate ? doc.updatedAt.toDate() : new Date(doc.updatedAt);
     updatedEl.textContent = `Last updated ${dt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
     updatedEl.hidden = false;
   }
-  showNormCallout(period, usersMap);
+  showNormCallout(period, norm);
 }
 
 tabs.forEach((tab) => {
