@@ -297,6 +297,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   text-transform: uppercase;
 }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-switch { margin-top: 1.25rem; text-align: center; }
 .btn-google {
   width: 100%;
   padding: 0.6rem 1rem;

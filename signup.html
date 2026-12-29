@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Handicapper — Sign Up</title>
+<meta name="description" content="Create an account for The Handicapper to make this week's picks.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="site-nav"></div>
+
+<main class="box">
+  <h1>The Handicapper</h1>
+  <p class="note">
+    Sign up, then make your 4 picks against the spread for this week on the
+    next page.
+  </p>
+
+  <section id="auth-form">
+    <label>Email
+      <input type="email" id="email" autocomplete="email" placeholder="you@example.com">
+    </label>
+    <label>Password
+      <input type="password" id="password" autocomplete="new-password" placeholder="At least 6 characters">
+    </label>
+    <label>Display name
+      <input type="text" id="display-name" autocomplete="name" placeholder="Your name">
+    </label>
+    <div class="btn-row">
+      <button id="signup-btn" type="button">Sign up</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+
+    <div class="auth-divider"><span>or</span></div>
+    <button id="google-btn" type="button" class="btn-google">Sign up with Google</button>
+
+    <p class="note auth-switch">Already have an account? <a href="index.html">Log in here.</a></p>
+  </section>
+
+  <section id="logged-in" hidden>
+    <p>You are logged in as <b id="who"></b>.</p>
+    <div class="btn-row">
+      <a id="slate-link" class="btn-link" href="slate.html">Make your picks</a>
+      <a class="btn-link" href="standings.html">Standings</a>
+      <button id="logout-btn" type="button">Log out</button>
+    </div>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-firestore-compat.min.js"></script>
+<script>
+/* Same shared Firebase project as Peter's other sites (Rizzlers Pick'ems,
+   wolves-ticket-draft, wedding planner, Cousins Christmas, Beat the Board).
+   Public identifiers, not secrets. This is the first site in that project to
+   turn on real Firebase Authentication — the other five stay account-less. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8",
+  authDomain: "rizzlers-pickems.firebaseapp.com",
+  projectId: "rizzlers-pickems",
+  storageBucket: "rizzlers-pickems.firebasestorage.app",
+  messagingSenderId: "401907218298",
+  appId: "1:401907218298:web:795ef076067ee1926b88c3"
+};
+</script>
+<script src="site.js"></script>
+<script src="auth-shared.js"></script>
+<script src="signup.js"></script>
+</body>
+</html>
