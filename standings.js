@@ -6,6 +6,9 @@
  * actual sorting/shaping; this file is just fetch + render + tab switching.
  */
 import { rankStandings } from './lib/standings-render.mjs';
+import { mostRecentResult } from './lib/results-banner.mjs';
+import { pickCurrentWeek } from './lib/current-week.mjs';
+import { weeksLeftInQuarter, quarterForWeek } from './lib/score-logic.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const db = firebase.firestore();
@@ -16,6 +19,62 @@ const updatedEl = document.getElementById('updated');
 const tableEl = document.getElementById('standings-table');
 const bodyEl = document.getElementById('standings-body');
 const tabs = [...document.querySelectorAll('.standings-tab')];
+const resultsBannerEl = document.getElementById('results-banner');
+const quarterCountdownEl = document.getElementById('quarter-countdown');
+
+const QUARTER_LABEL = { q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4' };
+
+/** Feature 4: "Week N results are in" banner. Reads handicapperResults
+ * (public read, same collection the rest of this page already treats as
+ * public) and shows only that scoring happened and when — never which
+ * games, never anyone's picks. Fails silently (banner just stays hidden)
+ * rather than blocking the rest of the page on a read error. */
+async function showResultsBanner() {
+  try {
+    const snap = await db.collection('handicapperResults').get();
+    const docs = [];
+    snap.forEach((doc) => docs.push({ id: doc.id, data: doc.data() }));
+    const latest = mostRecentResult(docs);
+    if (!latest) return;
+    const week = latest.data.week || latest.id;
+    const computedAt = latest.data.computedAt;
+    let dateText = '';
+    if (computedAt) {
+      const d = new Date(computedAt);
+      if (!Number.isNaN(d.getTime())) {
+        dateText = ` (${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })})`;
+      }
+    }
+    resultsBannerEl.textContent = `${week.replace(/^\d+-w/, 'Week ')} results are in${dateText}.`;
+    resultsBannerEl.hidden = false;
+  } catch (err) {
+    console.error('Could not load results banner:', err);
+  }
+}
+
+/** Feature 5: "N weeks left in Q3" countdown for whichever quarter the
+ * currently-in-progress week falls in. "Current week" is the exact same
+ * rule slate.js uses (lib/current-week.mjs#pickCurrentWeek — highest
+ * (season, week) among posted handicapperWeeks docs), and the quarter
+ * boundaries are the single lib/score-logic.mjs#quarterForWeek /
+ * weeksLeftInQuarter source every other page already uses — no second copy
+ * of either rule here. */
+async function showQuarterCountdown() {
+  try {
+    const snap = await db.collection('handicapperWeeks').get();
+    const weeks = [];
+    snap.forEach((doc) => weeks.push({ id: doc.id, data: doc.data() }));
+    const current = pickCurrentWeek(weeks);
+    if (!current) return;
+    const week = current.data.week;
+    const left = weeksLeftInQuarter(week);
+    const quarterLabel = QUARTER_LABEL[quarterForWeek(week)] || '';
+    quarterCountdownEl.textContent = `${left} ${left === 1 ? 'week' : 'weeks'} left in ${quarterLabel}.`;
+    quarterCountdownEl.hidden = false;
+  } catch (err) {
+    console.error('Could not load quarter countdown:', err);
+  }
+}
 
 let names = {};
 const standingsCache = {}; // period -> doc data or null
@@ -88,4 +147,6 @@ tabs.forEach((tab) => {
     console.error('Could not load display names:', err);
   }
   showPeriod('season');
+  showResultsBanner();
+  showQuarterCountdown();
 })();

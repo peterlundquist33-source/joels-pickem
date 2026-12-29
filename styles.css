@@ -460,6 +460,24 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
 /* ---------- Standings page ---------- */
+.results-banner {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+.quarter-countdown {
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
 .standings-tabs { display: flex; gap: 0.4rem; margin: 1.4rem 0 1.5rem; flex-wrap: wrap; }
 .standings-tab {
   font-family: var(--font-body);

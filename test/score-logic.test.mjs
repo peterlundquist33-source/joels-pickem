@@ -16,6 +16,7 @@ import {
   checkWeekComplete,
   parseWeekId,
   quarterForWeek,
+  weeksLeftInQuarter,
   mergeIntoStandings,
 } from '../lib/score-logic.mjs';
 
@@ -141,6 +142,32 @@ check('quarterForWeek: week 10 -> q3 (boundary)', quarterForWeek(10) === 'q3');
 check('quarterForWeek: week 13 -> q3 (boundary)', quarterForWeek(13) === 'q3');
 check('quarterForWeek: week 14 -> q4 (boundary)', quarterForWeek(14) === 'q4');
 check('quarterForWeek: week 18 -> q4', quarterForWeek(18) === 'q4');
+
+// --- weeksLeftInQuarter --------------------------------------------------------
+// q1 = weeks 1-4.
+check('weeksLeftInQuarter: week 1 of q1 (1-4) -> 4 left (includes itself)', weeksLeftInQuarter(1) === 4);
+check('weeksLeftInQuarter: last week of q1 (week 4) -> 1 left', weeksLeftInQuarter(4) === 1);
+// q2 = weeks 5-9.
+check('weeksLeftInQuarter: first week of q2 (week 5) -> 5 left', weeksLeftInQuarter(5) === 5);
+check('weeksLeftInQuarter: mid q3 (week 11, q3 = 10-13) -> 3 left', weeksLeftInQuarter(11) === 3);
+// q4 = weeks 14-18, the final quarter of the season.
+check('weeksLeftInQuarter: last week of the whole season (18) -> 1 left', weeksLeftInQuarter(18) === 1);
+check('weeksLeftInQuarter: first week of q4 (week 14) -> 5 left', weeksLeftInQuarter(14) === 5);
+check(
+  'weeksLeftInQuarter: derived from quarterForWeek, not a second hardcoded table — every week in a quarter sums consistently',
+  (() => {
+    // Every week from 1 to 18 should land on a count that, added to its
+    // position within the quarter, equals the quarter's total width.
+    for (let w = 1; w <= 18; w++) {
+      let quarterStart = w;
+      while (quarterStart > 1 && quarterForWeek(quarterStart - 1) === quarterForWeek(w)) quarterStart--;
+      let quarterEnd = w;
+      while (quarterEnd < 18 && quarterForWeek(quarterEnd + 1) === quarterForWeek(w)) quarterEnd++;
+      if (weeksLeftInQuarter(w) !== quarterEnd - w + 1) return false;
+    }
+    return true;
+  })()
+);
 
 // --- mergeIntoStandings -------------------------------------------------------
 {
