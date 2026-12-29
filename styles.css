@@ -522,6 +522,9 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 #week-select { max-width: 360px; }
 
+.non-pickers { margin-top: 0.6rem; padding: 0.7rem 0.9rem; background: var(--surface-2); border: var(--hair); border-radius: var(--r-sm); }
+.non-pickers b { color: var(--text); }
+
 .picks-table .pick-cell { font-size: 0.85rem; line-height: 1.5; }
 .pick-cell-empty { color: var(--text-3); font-style: italic; }
 .pick-cell-matchup { display: block; color: var(--text-2); }

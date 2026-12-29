@@ -16,6 +16,8 @@
 import { teamName, TEAM_NAMES } from './lib/team-names.mjs';
 import { spreadLabel, groupGamesBySlate } from './lib/slate-render.mjs';
 import { fetchNflWeekGames } from './lib/fetch-nfl-schedule.mjs';
+import { renderPickCell, findNonPickers } from './lib/pick-render.mjs';
+import { escapeHtml } from './lib/html-escape.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth = firebase.auth();
@@ -32,6 +34,7 @@ const picksStatusEl = document.getElementById('picks-status');
 const picksTableWrapEl = document.getElementById('picks-table-wrap');
 const picksBodyEl = document.getElementById('picks-body');
 const picksHeadRowEl = document.getElementById('picks-head-row');
+const nonPickersEl = document.getElementById('non-pickers');
 
 const editorForm = document.getElementById('editor-form');
 const seasonInput = document.getElementById('season-input');
@@ -163,40 +166,49 @@ weekSelectEl.addEventListener('change', async () => {
   }
   if (!weeksCache.some((w) => w.id === weekId)) {
     picksTableWrapEl.hidden = true;
+    nonPickersEl.hidden = true;
     picksStatusEl.textContent = "This week hasn't been created yet — nobody can pick until you save a line sheet for it below.";
     return;
   }
   await showPicksForWeek(weekId);
 });
 
+/** The "deadbeats list" — every signed-up user (handicapperUsers, the full
+ * roster) who has no real pick in for this week, cross-referenced with
+ * lib/pick-render.mjs#findNonPickers against the handicapperPicks docs
+ * already fetched for the table above. names/pickDocsByUid are plain
+ * objects, not Firestore snapshots, so this has no Firestore calls of its
+ * own. */
+function renderNonPickers(names, pickDocsByUid) {
+  const missing = findNonPickers(names, pickDocsByUid);
+  if (missing.length === 0) {
+    nonPickersEl.textContent = 'Everyone has picked this week.';
+    nonPickersEl.hidden = false;
+    return;
+  }
+  const list = missing.map((p) => escapeHtml(p.name)).join(', ');
+  nonPickersEl.innerHTML = `<b>Still waiting on:</b> ${list} — the deadbeats list, automated now.`;
+  nonPickersEl.hidden = false;
+}
+
 function fmtKickoff(kickoff) {
   const d = kickoff && kickoff.toDate ? kickoff.toDate() : new Date(kickoff);
   return d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-/** Real matchup/side text for one pick slot, e.g. "Buffalo -17.5 — picked
- * <b>Buffalo</b>" — never raw gameId/team enum values. Returns an HTML
- * string (caller controls escaping of any untrusted field — displayName is
- * the only free-text value involved elsewhere, not here). */
-function renderPickCell(pick, games) {
-  if (!pick) return '<span class="pick-cell-empty">—</span>';
-  const game = games[pick.gameId];
-  if (!game) return `<span class="pick-cell-empty">(unknown game: ${pick.gameId})</span>`;
-  const label = spreadLabel(game, teamName);
-  const pickedName = teamName(game[pick.team]);
-  return `<span class="pick-cell-matchup">${teamName(game.away)} @ ${teamName(game.home)}</span>` +
-    `<span class="pick-cell-line">${label}</span>` +
-    `<span class="pick-cell-choice">picked <b class="pick-highlight">${pickedName}</b></span>`;
-}
-
 async function showPicksForWeek(weekId) {
   picksStatusEl.textContent = 'Loading picks…';
   picksTableWrapEl.hidden = true;
+  nonPickersEl.hidden = true;
   try {
     const week = weeksCache.find((w) => w.id === weekId);
     const games = (week && week.data.games) || {};
     const names = await loadUserNames();
     const picksSnap = await db.collection('handicapperPicks').doc(weekId).collection('users').get();
+
+    const pickDocsByUid = {};
+    picksSnap.forEach((doc) => { pickDocsByUid[doc.id] = doc.data(); });
+    renderNonPickers(names, pickDocsByUid);
 
     if (picksSnap.empty) {
       picksStatusEl.textContent = 'No one has made picks for this week yet.';
@@ -215,7 +227,7 @@ async function showPicksForWeek(weekId) {
     for (const { name, data } of rows) {
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="name">${escapeHtml(name)}</td>` +
-        ['pick1', 'pick2', 'pick3', 'pick4'].map((k) => `<td class="pick-cell">${renderPickCell(data[k], games)}</td>`).join('');
+        ['pick1', 'pick2', 'pick3', 'pick4'].map((k) => `<td class="pick-cell">${renderPickCell(data[k], games, teamName)}</td>`).join('');
       picksBodyEl.appendChild(tr);
     }
     picksStatusEl.textContent = `${rows.length} ${rows.length === 1 ? 'person has' : 'people have'} made picks.`;
@@ -224,10 +236,6 @@ async function showPicksForWeek(weekId) {
     console.error(err);
     picksStatusEl.textContent = `Couldn't load picks: ${err.message || err}`;
   }
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 /* ---------------- line-setting editor ---------------- */
