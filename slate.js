@@ -18,6 +18,7 @@
 import { isGameLocked, slotsFromDoc, selectTeam, buildPicksPayload, countUsed, MAX_PICKS } from './lib/pick-state.mjs';
 import { teamName } from './lib/team-names.mjs';
 import { groupGamesBySlate, spreadLabel } from './lib/slate-render.mjs';
+import { pickCurrentWeek } from './lib/current-week.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth = firebase.auth();
@@ -64,17 +65,15 @@ function fmtKickoff(kickoff) {
 
 /** Latest handicapperWeeks doc by (season, week) — no "current week" pointer
  * doc exists yet, so this just takes whichever posted week sorts highest.
- * Small collection (<=18 docs/season), fine to pull in full client-side. */
+ * Small collection (<=18 docs/season), fine to pull in full client-side.
+ * The actual "which one wins" comparison is lib/current-week.mjs#
+ * pickCurrentWeek, shared with standings.js's quarter countdown so there's
+ * only one notion of "current week" in the whole site. */
 async function loadCurrentWeek() {
   const snap = await db.collection('handicapperWeeks').get();
-  let best = null;
-  snap.forEach((doc) => {
-    const data = doc.data();
-    if (!best || data.season > best.data.season || (data.season === best.data.season && data.week > best.data.week)) {
-      best = { id: doc.id, data };
-    }
-  });
-  return best;
+  const list = [];
+  snap.forEach((doc) => list.push({ id: doc.id, data: doc.data() }));
+  return pickCurrentWeek(list);
 }
 
 async function loadPicksDoc(weekId, uid) {
