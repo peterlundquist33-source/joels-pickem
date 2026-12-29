@@ -523,6 +523,12 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 #standings-body tr:first-child { background: var(--accent-tint); }
 #standings-body tr:first-child td.rank { color: var(--accent); }
 
+/* ---------- How It Works page ---------- */
+.how-it-works-box { max-width: 560px; }
+.how-it-works-box h1 { margin-bottom: 1rem; }
+.how-it-works-box p { color: var(--text-2); line-height: 1.6; margin-bottom: 1rem; font-size: 0.95rem; }
+.how-it-works-box p:last-child { margin-bottom: 0; }
+
 /* ---------- Commissioner page ---------- */
 .commissioner-box { max-width: var(--measure); }
 .commissioner-box h2 { margin: 1.8rem 0 0.5rem; font-size: 1.1rem; color: var(--text); }

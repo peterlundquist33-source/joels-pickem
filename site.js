@@ -25,7 +25,8 @@
   var NAV = [
     { href: 'index.html', label: 'Home' },
     { href: 'slate.html', label: 'Make Picks' },
-    { href: 'standings.html', label: 'Standings' }
+    { href: 'standings.html', label: 'Standings' },
+    { href: 'how-it-works.html', label: 'How It Works' }
   ];
 
   function frag(html) {
