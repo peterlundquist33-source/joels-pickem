@@ -543,5 +543,10 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .game-edit-row label { margin-bottom: 0; }
 .game-edit-row .g-remove { grid-column: 1 / -1; justify-self: start; }
 @media (max-width: 560px) { .game-edit-row { grid-template-columns: 1fr; } }
+/* A row pulled from ESPN with no posted spread yet — see commissioner.js
+   gameRowTemplate's missingLine handling. */
+.game-edit-row-flagged { border-color: var(--neg); }
+.game-edit-row-flagged .g-spread { border-color: var(--neg); }
+.muted.error { color: var(--neg); font-weight: 600; }
 #editor-week-id:not(:empty) { color: var(--info); margin-bottom: 0.6rem; }
 #standings-body tr:first-child td.name { color: var(--text); font-weight: 700; }

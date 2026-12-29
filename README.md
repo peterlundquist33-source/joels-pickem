@@ -187,6 +187,32 @@ unauthenticated public write to the same Admin-bypass pattern, since
 header. It also now cleans up its throwaway docs/user (a previously
 documented gap).
 
+**"Pull this week from ESPN" button.** The editor's biggest manual-entry
+pain point — building a 14-16 game week one row at a time — now has a
+one-click fix. Given the season/week already typed into the form, it fetches
+that week's real schedule and DraftKings spreads directly from ESPN's public
+scoreboard API (`site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard`,
+`lib/fetch-nfl-schedule.mjs`) and replaces the game rows with the result —
+same `gameRowTemplate` the manual/edit-existing-week paths already use, so
+every pulled row is still fully reviewable/editable/removable before Save.
+
+This is a genuine client-side `fetch()` straight from the commissioner's own
+browser — no proxy, no backend, no embedded credential — because that ESPN
+endpoint's live response carries `access-control-allow-origin: *` and the
+call sends no custom headers (keeping it a CORS "simple request" that never
+triggers a preflight). Checked directly against the live endpoint on
+2026-12-29; see `lib/fetch-nfl-schedule.mjs`'s header comment and
+`test/fetch-nfl-schedule.test.mjs` (hits the real live endpoint, no mocks)
+for the proof. A game ESPN hasn't posted a line for yet comes back with
+`spread: null`, rendered as an empty, visibly flagged field — never a
+guessed number.
+
+This fetch logic is deliberately factored into its own module so Peter's
+already-approved next step — a scheduled GitHub Actions job that
+auto-populates most weeks with zero manual entry, this editor staying as the
+fallback for the rare week ESPN's data is missing/wrong — can reuse it
+instead of reimplementing the ESPN call a second time.
+
 ## Infra
 
 Shared Firebase project `rizzlers-pickems` — the same one that already
@@ -212,3 +238,6 @@ Rizzlers Pick'ems already has in the same database — see `data-model.md`.
 - `node test/commissioner-enforcement.test.mjs` — real Firestore, proves the
   Phase 4 commissioner read/write rules. Same `gog` session requirement as
   `lock-enforcement.test.mjs` above.
+- `node test/fetch-nfl-schedule.test.mjs` — real network, hits the live ESPN
+  scoreboard endpoint (no mocks) and proves the "Pull this week from ESPN"
+  button's fetch/parse logic, including the live CORS header check.

@@ -63,6 +63,17 @@
       <label>Season <input id="season-input" type="number" step="1" required></label>
       <label>Week (1-18) <input id="week-input" type="number" min="1" max="18" step="1" required></label>
 
+      <div class="btn-row">
+        <button id="pull-espn-btn" type="button" class="link-btn">Pull this week from ESPN</button>
+      </div>
+      <p class="note">
+        Fetches the real schedule and DraftKings spreads for the season/week
+        above from ESPN and replaces the rows below with them — review,
+        edit, or remove any row before saving, same as a manually-built
+        week. Games ESPN hasn't posted a line for yet are left blank, not
+        guessed at.
+      </p>
+
       <div id="games-list"></div>
       <button id="add-game-btn" type="button" class="link-btn">+ Add game</button>
 

@@ -15,6 +15,7 @@
  */
 import { teamName, TEAM_NAMES } from './lib/team-names.mjs';
 import { spreadLabel, groupGamesBySlate } from './lib/slate-render.mjs';
+import { fetchNflWeekGames } from './lib/fetch-nfl-schedule.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth = firebase.auth();
@@ -38,6 +39,7 @@ const seasonInput = document.getElementById('season-input');
 const weekInput = document.getElementById('week-input');
 const gamesListEl = document.getElementById('games-list');
 const addGameBtn = document.getElementById('add-game-btn');
+const pullEspnBtn = document.getElementById('pull-espn-btn');
 const saveWeekBtn = document.getElementById('save-week-btn');
 const editorStatusEl = document.getElementById('editor-status');
 const editorWeekIdEl = document.getElementById('editor-week-id');
@@ -203,21 +205,31 @@ function toDatetimeLocal(kickoff) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** `game` can carry an ESPN-pulled row with no posted line yet — that's
+ * `spread: null` (never 0, never omitted), which must render as a genuinely
+ * empty input, not the literal text "null". `missingLine` is a presentation
+ * -only flag (set by the ESPN-pull path below, never present on a manually
+ * added row or a row loaded from an already-saved week) that just changes
+ * the placeholder/styling to prompt the commissioner to fill it in — it's
+ * never read back out when the form is submitted. */
 function gameRowTemplate(game) {
   const id = `game-row-${gameRowSeq++}`;
   const away = game ? game.away : '';
   const home = game ? game.home : '';
-  const spread = game ? game.spread : '';
+  const hasSpread = game && game.spread != null;
+  const spread = hasSpread ? game.spread : '';
+  const missingLine = Boolean(game && game.missingLine && !hasSpread);
   const slate = game ? (game.slate || 'sun') : 'sun';
   const kickoff = game ? toDatetimeLocal(game.kickoff) : '';
   const row = document.createElement('div');
-  row.className = 'game-edit-row';
+  row.className = 'game-edit-row' + (missingLine ? ' game-edit-row-flagged' : '');
   row.id = id;
   row.innerHTML = `
     <label>Away<select class="g-away">${TEAM_OPTIONS}</select></label>
     <label>Home<select class="g-home">${TEAM_OPTIONS}</select></label>
     <label>Spread <span class="muted">(home-relative; negative = home favored)</span>
-      <input class="g-spread" type="number" step="0.5" value="${spread}" placeholder="-3.5">
+      <input class="g-spread" type="number" step="0.5" value="${spread}" placeholder="${missingLine ? 'no ESPN line yet — fill in' : '-3.5'}">
+      ${missingLine ? '<span class="muted error">ESPN has no posted line for this game yet</span>' : ''}
     </label>
     <label>Kickoff<input class="g-kickoff" type="datetime-local" value="${kickoff}"></label>
     <label>Slate<select class="g-slate">
@@ -236,6 +248,58 @@ function gameRowTemplate(game) {
 
 addGameBtn.addEventListener('click', () => {
   gamesListEl.appendChild(gameRowTemplate(null));
+});
+
+/** "Pull this week from ESPN" — fetches the real schedule+spreads for the
+ * season/week already typed into the form and replaces the rows below with
+ * them, reusing gameRowTemplate exactly like loading a saved week does.
+ * This is the same fetch logic (lib/fetch-nfl-schedule.mjs) the planned
+ * scheduled GitHub Actions job will reuse later, built once here first.
+ * Client-side fetch() direct to ESPN is safe here specifically because that
+ * endpoint's live response carries `access-control-allow-origin: *` and
+ * this call sends no custom headers (checked 2026-12-29 — see that module's
+ * header comment and test/fetch-nfl-schedule.test.mjs for the live proof) —
+ * it is NOT a generally-safe pattern for other third-party APIs.
+ * Never silently invents a spread: a game ESPN hasn't posted a line for
+ * yet comes back with an empty, flagged field instead. */
+pullEspnBtn.addEventListener('click', async () => {
+  editorStatusEl.textContent = '';
+  editorStatusEl.classList.remove('error');
+  const season = parseInt(seasonInput.value, 10);
+  const week = parseInt(weekInput.value, 10);
+  if (!Number.isInteger(season)) {
+    editorStatusEl.textContent = 'Enter a season first.';
+    editorStatusEl.classList.add('error');
+    return;
+  }
+  if (!Number.isInteger(week) || week < 1 || week > 18) {
+    editorStatusEl.textContent = 'Enter a week (1-18) first.';
+    editorStatusEl.classList.add('error');
+    return;
+  }
+
+  pullEspnBtn.disabled = true;
+  editorStatusEl.textContent = `Pulling season ${season}, week ${week} from ESPN…`;
+  try {
+    const games = await fetchNflWeekGames(season, week);
+    const gameList = Object.values(games);
+    const missingCount = gameList.filter((g) => g.spread == null).length;
+
+    gamesListEl.innerHTML = '';
+    for (const [, game] of groupGamesBySlate(games).flatMap((g) => g.games)) {
+      gamesListEl.appendChild(gameRowTemplate({ ...game, missingLine: true }));
+    }
+
+    editorStatusEl.textContent = missingCount > 0
+      ? `Pulled ${gameList.length} games from ESPN, replacing the rows below. ${missingCount} ${missingCount === 1 ? 'game has' : 'games have'} no posted line yet — fill those in (flagged below) before saving.`
+      : `Pulled ${gameList.length} games from ESPN, replacing the rows below. Review, then Save week.`;
+  } catch (err) {
+    console.error(err);
+    editorStatusEl.textContent = `Couldn't pull from ESPN: ${err.message || err}`;
+    editorStatusEl.classList.add('error');
+  } finally {
+    pullEspnBtn.disabled = false;
+  }
 });
 
 function resetEditorForm() {
