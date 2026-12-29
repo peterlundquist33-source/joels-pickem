@@ -231,6 +231,7 @@ function gameRowTemplate(game) {
       <input class="g-spread" type="number" step="0.5" value="${spread}" placeholder="${missingLine ? 'no ESPN line yet — fill in' : '-3.5'}">
       ${missingLine ? '<span class="muted error">ESPN has no posted line for this game yet</span>' : ''}
     </label>
+    <p class="g-favored-preview muted"></p>
     <label>Kickoff<input class="g-kickoff" type="datetime-local" value="${kickoff}"></label>
     <label>Slate<select class="g-slate">
       <option value="thu">Thursday</option>
@@ -243,6 +244,32 @@ function gameRowTemplate(game) {
   row.querySelector('.g-home').value = home;
   row.querySelector('.g-slate').value = slate;
   row.querySelector('.g-remove').addEventListener('click', () => row.remove());
+
+  // Live "which team is favored" readout — the spread input's sign
+  // convention (negative = home favored) is easy to get backwards when
+  // typing, so show the plain-English result as you type instead of making
+  // the commissioner do that math in their head. Reuses the exact same
+  // spreadLabel() function the real pick slate uses, so this preview is
+  // never out of sync with what players will actually see.
+  const favoredPreviewEl = row.querySelector('.g-favored-preview');
+  function updateFavoredPreview() {
+    const awayVal = row.querySelector('.g-away').value;
+    const homeVal = row.querySelector('.g-home').value;
+    const spreadRaw = row.querySelector('.g-spread').value;
+    if (!awayVal || !homeVal) { favoredPreviewEl.textContent = 'Pick both teams above.'; return; }
+    if (spreadRaw === '') { favoredPreviewEl.textContent = 'Enter a spread above to see who\'s favored.'; return; }
+    const s = parseFloat(spreadRaw);
+    if (Number.isNaN(s)) { favoredPreviewEl.textContent = 'Enter a spread above to see who\'s favored.'; return; }
+    const favored = s === 0 ? 'pickem' : s < 0 ? 'home' : 'away';
+    favoredPreviewEl.textContent = favored === 'pickem'
+      ? `Pick'em — no favorite (${teamName(awayVal)} @ ${teamName(homeVal)}).`
+      : `Favored: ${spreadLabel({ away: awayVal, home: homeVal, spread: s, favored }, teamName)}`;
+  }
+  row.querySelector('.g-away').addEventListener('change', updateFavoredPreview);
+  row.querySelector('.g-home').addEventListener('change', updateFavoredPreview);
+  row.querySelector('.g-spread').addEventListener('input', updateFavoredPreview);
+  updateFavoredPreview();
+
   return row;
 }
 
