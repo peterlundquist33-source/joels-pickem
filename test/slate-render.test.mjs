@@ -78,6 +78,22 @@ check(
   spreadLabel(byId['ind-cle'], teamName) === `${teamName(byId['ind-cle'].home)} -${Math.abs(byId['ind-cle'].spread)}` && !Number.isInteger(byId['ind-cle'].spread)
 );
 
+// Regression: kickoff as actually stored in handicapperWeeks is a real
+// Firestore Timestamp, not a plain string — the client SDK hands it back as
+// a Timestamp object (.toDate()). A 2026-12-29 bug sorted by `new
+// Date(kickoff)` directly, which is "Invalid Date" for a Timestamp object,
+// breaking kickoff ordering (and display) the moment the commissioner editor
+// started writing real Timestamps instead of the old fake string data.
+const fakeFirestoreTimestamp = (iso) => ({ toDate: () => new Date(iso) });
+const tsGroups = groupGamesBySlate({
+  a: { slate: 'sun', kickoff: fakeFirestoreTimestamp('2026-12-28T18:00:00Z'), favored: 'home', home: 'A', away: 'B', spread: -1 },
+  b: { slate: 'sun', kickoff: fakeFirestoreTimestamp('2026-12-28T13:00:00Z'), favored: 'home', home: 'C', away: 'D', spread: -1 },
+});
+check(
+  'groupGamesBySlate sorts correctly when kickoff is a Firestore Timestamp object, not a string',
+  JSON.stringify(tsGroups[0].games.map(([id]) => id)) === JSON.stringify(['b', 'a'])
+);
+
 const allPass = results.every((r) => r.pass);
 console.log(`\n${allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'} (${results.filter((r) => r.pass).length}/${results.length})`);
 process.exit(allPass ? 0 : 1);

@@ -53,8 +53,11 @@ auth.onAuthStateChanged((user) => {
 
 document.getElementById('logout-btn').addEventListener('click', () => auth.signOut());
 
-function fmtKickoff(iso) {
-  return new Date(iso).toLocaleString(undefined, {
+function fmtKickoff(kickoff) {
+  // kickoff is a real Firestore Timestamp as stored (the lock rule requires
+  // that type) — the SDK hands it back as a Timestamp object, not a string.
+  const d = kickoff && typeof kickoff.toDate === 'function' ? kickoff.toDate() : new Date(kickoff);
+  return d.toLocaleString(undefined, {
     weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
   });
 }

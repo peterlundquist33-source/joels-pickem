@@ -40,6 +40,21 @@ check(
   'isGameLocked: kickoff exactly equal to now counts as locked',
   isGameLocked({ kickoff: now.toISOString() }, now) === true
 );
+// Regression: kickoff as actually stored in handicapperWeeks is a real
+// Firestore Timestamp (the lock rule requires that type against
+// request.time), which the client SDK hands back as a Timestamp object
+// (.toDate()), not a plain string — a 2026-12-29 bug had every read site
+// assume a string, producing "Invalid Date" everywhere once the commissioner
+// editor started writing real Timestamps instead of the old fake string data.
+const fakeFirestoreTimestamp = (iso) => ({ toDate: () => new Date(iso) });
+check(
+  'isGameLocked: Firestore Timestamp object (future) is not locked',
+  isGameLocked({ kickoff: fakeFirestoreTimestamp('2026-12-31T18:00:00Z') }, now) === false
+);
+check(
+  'isGameLocked: Firestore Timestamp object (past) is locked',
+  isGameLocked({ kickoff: fakeFirestoreTimestamp('2026-12-25T18:00:00Z') }, now) === true
+);
 
 // --- slotsFromDoc ----------------------------------------------------------
 check('slotsFromDoc: missing doc -> four nulls', deepEqual(slotsFromDoc(null), [null, null, null, null]));
