@@ -33,7 +33,6 @@ const picksTableWrapEl = document.getElementById('picks-table-wrap');
 const picksBodyEl = document.getElementById('picks-body');
 const picksHeadRowEl = document.getElementById('picks-head-row');
 
-const newWeekBtn = document.getElementById('new-week-btn');
 const editorForm = document.getElementById('editor-form');
 const seasonInput = document.getElementById('season-input');
 const weekInput = document.getElementById('week-input');
@@ -114,9 +113,38 @@ async function loadUserNames() {
   return out;
 }
 
+/** Which season's weeks to list: whatever the newest existing week doc
+ * belongs to, so the picker naturally rolls to a new season the first time
+ * the commissioner saves one, with no separate "pick a season" control.
+ * Falls back to the current calendar year only when there's no data at all
+ * yet (a brand-new deployment). */
+function currentSeason() {
+  if (weeksCache.length) return Math.max(...weeksCache.map((w) => w.data.season));
+  return new Date().getFullYear();
+}
+
+/** All 18 weeks of the season are always listed, whether or not they've
+ * been created yet — Peter's call (2026-12-29): game times/spreads change
+ * as the year goes on, so the commissioner should be able to jump straight
+ * to any week and pull a fresh ESPN line sheet, rather than only seeing
+ * weeks that already happen to have a doc. A not-yet-created week is clearly
+ * labeled as such and starts the editor blank (see the change handler
+ * below) rather than silently failing to appear at all. */
 function populateWeekSelect() {
-  weekSelectEl.innerHTML = '<option value="">— Select a week —</option>' +
-    weeksCache.map((w) => `<option value="${w.id}">${w.id} (Week ${w.data.week}, ${w.data.season})</option>`).join('');
+  const season = currentSeason();
+  const existingByWeek = new Map(
+    weeksCache.filter((w) => w.data.season === season).map((w) => [w.data.week, w])
+  );
+  const options = ['<option value="">— Select a week —</option>'];
+  for (let week = 1; week <= 18; week++) {
+    const weekId = `${season}-w${week}`;
+    const ex = existingByWeek.get(week);
+    const label = ex
+      ? `Week ${week}, ${season} (${Object.keys(ex.data.games || {}).length} games)`
+      : `Week ${week}, ${season} — not created yet`;
+    options.push(`<option value="${weekId}">${label}</option>`);
+  }
+  weekSelectEl.innerHTML = options.join('');
 }
 
 async function init() {
@@ -131,6 +159,11 @@ weekSelectEl.addEventListener('change', async () => {
   if (!weekId) {
     picksTableWrapEl.hidden = true;
     picksStatusEl.textContent = '';
+    return;
+  }
+  if (!weeksCache.some((w) => w.id === weekId)) {
+    picksTableWrapEl.hidden = true;
+    picksStatusEl.textContent = "This week hasn't been created yet — nobody can pick until you save a line sheet for it below.";
     return;
   }
   await showPicksForWeek(weekId);
@@ -329,30 +362,32 @@ pullEspnBtn.addEventListener('click', async () => {
   }
 });
 
-function resetEditorForm() {
+function resetEditorForm(season, week) {
   editorForm.reset();
   gamesListEl.innerHTML = '';
   editorWeekIdEl.textContent = '';
   editorStatusEl.textContent = '';
-  seasonInput.value = new Date().getFullYear();
-  weekInput.value = '';
+  editorStatusEl.classList.remove('error');
+  seasonInput.value = season != null ? season : new Date().getFullYear();
+  weekInput.value = week != null ? week : '';
 }
 
-newWeekBtn.addEventListener('click', () => {
-  weekSelectEl.value = '';
-  picksTableWrapEl.hidden = true;
-  picksStatusEl.textContent = '';
-  resetEditorForm();
-});
-
-/** Loading an existing week into the editor piggybacks on the same week
- * selector the picks viewer uses, so there's one source of truth for "which
- * week am I looking at" rather than two independent dropdowns. */
+/** Loading a week into the editor piggybacks on the same week selector the
+ * picks viewer uses, so there's one source of truth for "which week am I
+ * looking at" rather than two independent dropdowns. Every week 1-18 is
+ * always listed (see populateWeekSelect) whether or not it's been created
+ * yet — selecting one that hasn't just starts the editor blank with that
+ * season/week pre-filled, ready for "Pull from ESPN" or manual entry. */
 weekSelectEl.addEventListener('change', () => {
   const weekId = weekSelectEl.value;
-  if (!weekId) return;
+  if (!weekId) { resetEditorForm(); return; }
   const week = weeksCache.find((w) => w.id === weekId);
-  if (!week) return;
+  if (!week) {
+    const m = /^(\d+)-w(\d+)$/.exec(weekId);
+    resetEditorForm(m[1], m[2]);
+    editorWeekIdEl.textContent = `${weekId} hasn't been created yet — pull from ESPN or add games manually, then Save.`;
+    return;
+  }
   editorWeekIdEl.textContent = `Editing ${weekId} — saving will overwrite this doc.`;
   seasonInput.value = week.data.season;
   weekInput.value = week.data.week;
