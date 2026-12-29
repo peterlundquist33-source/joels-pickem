@@ -25,6 +25,7 @@
   var NAV = [
     { href: 'index.html', label: 'Home' },
     { href: 'slate.html', label: 'Make Picks' },
+    { href: 'my-picks.html', label: 'My Picks' },
     { href: 'standings.html', label: 'Standings' },
     { href: 'how-it-works.html', label: 'How It Works' }
   ];

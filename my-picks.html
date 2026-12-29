@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Handicapper — My Picks</title>
+<meta name="description" content="Your own picks across every week you've played, and how they graded out once scored.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="site-nav"></div>
+
+<main class="box my-picks-box">
+  <header class="slate-header">
+    <h1>My Picks</h1>
+    <div class="slate-who">
+      <span id="who"></span>
+      <button id="logout-btn" type="button" class="link-btn">Log out</button>
+    </div>
+  </header>
+
+  <p class="note">
+    Every week you've made at least one pick, going back through the
+    season. Only you can see this — nobody else, not even the
+    commissioner, can see your picks before a week locks, and this page
+    only ever shows your own.
+  </p>
+
+  <p id="loading" class="note">Loading your picks…</p>
+  <p id="no-picks" class="note" hidden>You haven't made any picks yet. <a href="slate.html">Make this week's picks</a>.</p>
+
+  <div id="weeks-container"></div>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-firestore-compat.min.js"></script>
+<script>
+/* Same shared Firebase project as the rest of the site — see index.html for
+   why these are public identifiers, not secrets. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8",
+  authDomain: "rizzlers-pickems.firebaseapp.com",
+  projectId: "rizzlers-pickems",
+  storageBucket: "rizzlers-pickems.firebasestorage.app",
+  messagingSenderId: "401907218298",
+  appId: "1:401907218298:web:795ef076067ee1926b88c3"
+};
+</script>
+<script src="site.js"></script>
+<script type="module" src="my-picks.js"></script>
+</body>
+</html>

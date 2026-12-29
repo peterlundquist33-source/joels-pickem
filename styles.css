@@ -523,6 +523,23 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 #standings-body tr:first-child { background: var(--accent-tint); }
 #standings-body tr:first-child td.rank { color: var(--accent); }
 
+/* ---------- My Picks page ---------- */
+.my-picks-box { max-width: var(--measure); }
+.my-picks-week {
+  margin-top: 1.6rem;
+  padding-top: 1.2rem;
+  border-top: var(--hair);
+}
+.my-picks-week:first-of-type { margin-top: 1.4rem; }
+.my-picks-week h2 { margin-bottom: 0.4rem; }
+.my-picks-result {
+  font-size: 0.88rem;
+  color: var(--pos);
+  font-weight: 500;
+  margin-bottom: 0.7rem;
+}
+.my-picks-result.pending { color: var(--text-3); font-weight: 400; font-style: italic; }
+
 /* ---------- How It Works page ---------- */
 .how-it-works-box { max-width: 560px; }
 .how-it-works-box h1 { margin-bottom: 1rem; }
