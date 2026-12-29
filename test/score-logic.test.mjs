@@ -17,6 +17,8 @@ import {
   parseWeekId,
   quarterForWeek,
   weeksLeftInQuarter,
+  periodLabel,
+  quarterCountdownText,
   mergeIntoStandings,
 } from '../lib/score-logic.mjs';
 
@@ -133,40 +135,68 @@ check(
 }
 
 // --- parseWeekId / quarterForWeek --------------------------------------------
+// Confirmed by Peter, 2026-12-29: every 4 weeks, with weeks 17-18 split off
+// as their own separate "contest" period, NOT a fifth quarter.
 check('parseWeekId: "2026-w7" -> season 2026, week 7', deepEqual(parseWeekId('2026-w7'), { season: 2026, week: 7 }));
 check('quarterForWeek: week 1 -> q1', quarterForWeek(1) === 'q1');
 check('quarterForWeek: week 4 -> q1 (boundary)', quarterForWeek(4) === 'q1');
 check('quarterForWeek: week 5 -> q2 (boundary)', quarterForWeek(5) === 'q2');
-check('quarterForWeek: week 9 -> q2 (boundary)', quarterForWeek(9) === 'q2');
-check('quarterForWeek: week 10 -> q3 (boundary)', quarterForWeek(10) === 'q3');
-check('quarterForWeek: week 13 -> q3 (boundary)', quarterForWeek(13) === 'q3');
-check('quarterForWeek: week 14 -> q4 (boundary)', quarterForWeek(14) === 'q4');
-check('quarterForWeek: week 18 -> q4', quarterForWeek(18) === 'q4');
+check('quarterForWeek: week 8 -> q2 (boundary)', quarterForWeek(8) === 'q2');
+check('quarterForWeek: week 9 -> q3 (boundary)', quarterForWeek(9) === 'q3');
+check('quarterForWeek: week 12 -> q3 (boundary)', quarterForWeek(12) === 'q3');
+check('quarterForWeek: week 13 -> q4 (boundary)', quarterForWeek(13) === 'q4');
+check('quarterForWeek: week 16 -> q4 (boundary)', quarterForWeek(16) === 'q4');
+check('quarterForWeek: week 17 -> weeks17_18 (boundary), not a quarter at all', quarterForWeek(17) === 'weeks17_18');
+check('quarterForWeek: week 18 -> weeks17_18', quarterForWeek(18) === 'weeks17_18');
 
 // --- weeksLeftInQuarter --------------------------------------------------------
 // q1 = weeks 1-4.
 check('weeksLeftInQuarter: week 1 of q1 (1-4) -> 4 left (includes itself)', weeksLeftInQuarter(1) === 4);
 check('weeksLeftInQuarter: last week of q1 (week 4) -> 1 left', weeksLeftInQuarter(4) === 1);
-// q2 = weeks 5-9.
-check('weeksLeftInQuarter: first week of q2 (week 5) -> 5 left', weeksLeftInQuarter(5) === 5);
-check('weeksLeftInQuarter: mid q3 (week 11, q3 = 10-13) -> 3 left', weeksLeftInQuarter(11) === 3);
-// q4 = weeks 14-18, the final quarter of the season.
+// q2 = weeks 5-8.
+check('weeksLeftInQuarter: first week of q2 (week 5) -> 4 left', weeksLeftInQuarter(5) === 4);
+// q3 = weeks 9-12.
+check('weeksLeftInQuarter: mid q3 (week 11, q3 = 9-12) -> 2 left', weeksLeftInQuarter(11) === 2);
+// q4 = weeks 13-16, the last real quarter of the season.
+check('weeksLeftInQuarter: first week of q4 (week 13) -> 4 left', weeksLeftInQuarter(13) === 4);
+check('weeksLeftInQuarter: last week of q4 (week 16) -> 1 left', weeksLeftInQuarter(16) === 1);
+// weeks17_18 = weeks 17-18, the separate season-ending contest.
+check('weeksLeftInQuarter: first week of weeks17_18 (week 17) -> 2 left', weeksLeftInQuarter(17) === 2);
 check('weeksLeftInQuarter: last week of the whole season (18) -> 1 left', weeksLeftInQuarter(18) === 1);
-check('weeksLeftInQuarter: first week of q4 (week 14) -> 5 left', weeksLeftInQuarter(14) === 5);
 check(
-  'weeksLeftInQuarter: derived from quarterForWeek, not a second hardcoded table — every week in a quarter sums consistently',
+  'weeksLeftInQuarter: derived from quarterForWeek, not a second hardcoded table — every week in a period sums consistently',
   (() => {
     // Every week from 1 to 18 should land on a count that, added to its
-    // position within the quarter, equals the quarter's total width.
+    // position within the period, equals the period's total width.
     for (let w = 1; w <= 18; w++) {
-      let quarterStart = w;
-      while (quarterStart > 1 && quarterForWeek(quarterStart - 1) === quarterForWeek(w)) quarterStart--;
-      let quarterEnd = w;
-      while (quarterEnd < 18 && quarterForWeek(quarterEnd + 1) === quarterForWeek(w)) quarterEnd++;
-      if (weeksLeftInQuarter(w) !== quarterEnd - w + 1) return false;
+      let periodStart = w;
+      while (periodStart > 1 && quarterForWeek(periodStart - 1) === quarterForWeek(w)) periodStart--;
+      let periodEnd = w;
+      while (periodEnd < 18 && quarterForWeek(periodEnd + 1) === quarterForWeek(w)) periodEnd++;
+      if (weeksLeftInQuarter(w) !== periodEnd - w + 1) return false;
     }
     return true;
   })()
+);
+
+// --- periodLabel / quarterCountdownText --------------------------------------
+check('periodLabel: q1 -> "Q1"', periodLabel('q1') === 'Q1');
+check('periodLabel: q4 -> "Q4"', periodLabel('q4') === 'Q4');
+check('periodLabel: weeks17_18 -> "Weeks 17/18", never "Q5"/"Quarter 5"', periodLabel('weeks17_18') === 'Weeks 17/18');
+check('quarterCountdownText: week 1 -> "4 weeks left in Q1."', quarterCountdownText(1) === '4 weeks left in Q1.');
+check('quarterCountdownText: week 16 (last of q4) -> "1 week left in Q4."', quarterCountdownText(16) === '1 week left in Q4.');
+check(
+  'quarterCountdownText: week 17 -> "2 weeks left in the Weeks 17/18 contest."',
+  quarterCountdownText(17) === '2 weeks left in the Weeks 17/18 contest.'
+);
+check(
+  'quarterCountdownText: week 18 -> "1 week left in the Weeks 17/18 contest."',
+  quarterCountdownText(18) === '1 week left in the Weeks 17/18 contest.'
+);
+check(
+  'quarterCountdownText: weeks 17-18 never render as "Q5" / "Quarter 5"',
+  !quarterCountdownText(17).includes('Q5') && !quarterCountdownText(18).includes('Q5')
+    && !quarterCountdownText(17).includes('Quarter 5') && !quarterCountdownText(18).includes('Quarter 5')
 );
 
 // --- mergeIntoStandings -------------------------------------------------------

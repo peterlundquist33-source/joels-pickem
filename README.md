@@ -74,7 +74,8 @@ final — never a partial update, which would leak which specific games
 someone picked; (b) individual picks are never visible to anyone but their
 owner, not even after the week locks (unchanged from Phase 1/2 — re-verified
 live, see below); (c) only aggregate correct/incorrect/push counts become
-public, rolled into standings split by **quarter and full season**.
+public, rolled into standings split by **quarter, the separate weeks 17-18
+contest, and full season**.
 
 **Architecture.** This is a static site with no server, so the actual
 scoring computation has to run as a trusted backend step, not a
@@ -109,14 +110,16 @@ doesn't have a `handicapperResults` doc yet):
    worked examples) and write `handicapperResults/{weekId}`: `{ week,
    computedAt, users: { uid: {correct, incorrect, push} } }` — correct/
    incorrect/push counts only, never which games.
-5. Merge into `handicapperStandings/season` and `handicapperStandings/{q1..q4}`
+5. Merge into `handicapperStandings/season` and whichever period
+   `handicapperStandings/{q1..q4,weeks17_18}` that week belongs to
    (`lib/score-logic.mjs#mergeIntoStandings`).
 
-**Quarter boundaries — unconfirmed assumption.** `quarterForWeek()` currently
-splits an 18-week season as Q1 weeks 1-4, Q2 weeks 5-9, Q3 weeks 10-13, Q4
-weeks 14-18 (4/5/4/5, as even as 18÷4 allows). This was **not** checked
-against Joel's real quarter-boundary emails — that context wasn't available
-this pass. If the real pool uses different week ranges, only
+**Quarter boundaries — confirmed by Peter, 2026-12-29.** `quarterForWeek()`
+splits the season every 4 weeks: Q1 weeks 1-4, Q2 weeks 5-8, Q3 weeks 9-12,
+Q4 weeks 13-16. Weeks 17-18 are explicitly **not** a fifth quarter — Peter's
+own words: "weeks 17/18 are a contest on there own" — so they get their own
+period key (`weeks17_18`) and standings doc, labeled "Weeks 17/18" in the UI,
+never "Q5". If the real pool's boundaries ever change again, only
 `quarterForWeek()` needs to change; nothing else depends on the specific
 boundaries.
 

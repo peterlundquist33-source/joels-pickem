@@ -150,5 +150,7 @@ becomes visible.
 Same write restriction as `handicapperResults` (same backend, same
 public-read/no-write rule). `season` accumulates every scored week;
 `q1`..`q4` accumulate only the weeks `lib/score-logic.mjs#quarterForWeek`
-assigns to that quarter — see that function's doc comment for the current
-(unconfirmed) week-range assumption.
+assigns to that quarter (confirmed boundaries — see that function's doc
+comment); `weeks17_18` accumulates weeks 17-18, which are their own
+separate contest, not a fifth quarter — this doc only exists once those
+weeks actually have results, never fabricated ahead of time.

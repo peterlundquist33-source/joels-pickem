@@ -19,9 +19,9 @@
  *      this: one missing or still-live game blocks the whole week).
  *  (b) individual picks are never written anywhere this script's output
  *      touches — only aggregate correct/incorrect/push counts.
- *  (c) standings are split by quarter AND season (lib/score-logic.mjs#
- *      quarterForWeek — see that file for the week->quarter boundary
- *      ASSUMPTION that still needs confirming against Joel's real pool).
+ *  (c) standings are split by quarter, by the separate weeks 17-18 contest,
+ *      AND season (lib/score-logic.mjs#quarterForWeek — see that file for
+ *      the week->period boundaries, confirmed by Peter 2026-12-29).
  *
  * Usage:
  *   node tools/score-week.mjs                      score every week that

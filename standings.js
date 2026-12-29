@@ -8,7 +8,7 @@
 import { rankStandings } from './lib/standings-render.mjs';
 import { mostRecentResult } from './lib/results-banner.mjs';
 import { pickCurrentWeek } from './lib/current-week.mjs';
-import { weeksLeftInQuarter, quarterForWeek } from './lib/score-logic.mjs';
+import { quarterCountdownText } from './lib/score-logic.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const db = firebase.firestore();
@@ -21,8 +21,6 @@ const bodyEl = document.getElementById('standings-body');
 const tabs = [...document.querySelectorAll('.standings-tab')];
 const resultsBannerEl = document.getElementById('results-banner');
 const quarterCountdownEl = document.getElementById('quarter-countdown');
-
-const QUARTER_LABEL = { q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4' };
 
 /** Feature 4: "Week N results are in" banner. Reads handicapperResults
  * (public read, same collection the rest of this page already treats as
@@ -52,13 +50,14 @@ async function showResultsBanner() {
   }
 }
 
-/** Feature 5: "N weeks left in Q3" countdown for whichever quarter the
+/** Feature 5: "N weeks left in Q3" (or, for weeks 17-18, "N weeks left in
+ * the Weeks 17/18 contest") countdown for whichever period the
  * currently-in-progress week falls in. "Current week" is the exact same
  * rule slate.js uses (lib/current-week.mjs#pickCurrentWeek — highest
- * (season, week) among posted handicapperWeeks docs), and the quarter
- * boundaries are the single lib/score-logic.mjs#quarterForWeek /
- * weeksLeftInQuarter source every other page already uses — no second copy
- * of either rule here. */
+ * (season, week) among posted handicapperWeeks docs), and both the period
+ * boundaries and the exact wording come from the single
+ * lib/score-logic.mjs#quarterCountdownText source every other page already
+ * uses — no second copy of either rule here. */
 async function showQuarterCountdown() {
   try {
     const snap = await db.collection('handicapperWeeks').get();
@@ -67,9 +66,7 @@ async function showQuarterCountdown() {
     const current = pickCurrentWeek(weeks);
     if (!current) return;
     const week = current.data.week;
-    const left = weeksLeftInQuarter(week);
-    const quarterLabel = QUARTER_LABEL[quarterForWeek(week)] || '';
-    quarterCountdownEl.textContent = `${left} ${left === 1 ? 'week' : 'weeks'} left in ${quarterLabel}.`;
+    quarterCountdownEl.textContent = quarterCountdownText(week);
     quarterCountdownEl.hidden = false;
   } catch (err) {
     console.error('Could not load quarter countdown:', err);
