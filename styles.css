@@ -478,6 +478,16 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   font-family: var(--font-mono);
   letter-spacing: 0.02em;
 }
+.norm-callout {
+  margin: 1.1rem 0 0;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border: var(--hair);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
 
 .standings-tabs { display: flex; gap: 0.4rem; margin: 1.4rem 0 1.5rem; flex-wrap: wrap; }
 .standings-tab {

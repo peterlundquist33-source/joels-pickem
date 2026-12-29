@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Pure unit tests for lib/standings-render.mjs. Usage: node test/standings-render.test.mjs */
-import { winPct, rankStandings } from '../lib/standings-render.mjs';
+import { winPct, rankStandings, findNormHolder } from '../lib/standings-render.mjs';
 
 const results = [];
 function check(name, pass, detail) {
@@ -30,6 +30,61 @@ check(
   ranked.find((r) => r.uid === 'dave').name.startsWith('Player ')
 );
 check('rankStandings: last place is the all-ties/no-decided-picks user', ranked[ranked.length - 1].uid === 'dave');
+
+// --- findNormHolder --------------------------------------------------------
+// Real pool rule: The Norm (the last-place consolation prize) only goes to
+// someone who played every week of the period — reusing the alice/bob/
+// carol/dave fixture above (alice/bob/carol: weeksCounted 3, dave: 1).
+check(
+  'findNormHolder: mixed eligible/ineligible — the worst RECORD overall is dave, but he is excluded (only played 1 of 3 weeks), so bob (worst among the 3-week players) holds the Norm',
+  (() => {
+    const norm = findNormHolder(usersMap, names, 3);
+    return norm && norm.uid === 'bob';
+  })()
+);
+check(
+  'findNormHolder: everyone eligible (all weeksCounted === fullParticipationCount) still works and picks the worst win%',
+  (() => {
+    const allThreeWeeks = {
+      alice: usersMap.alice,
+      bob: usersMap.bob,
+      carol: usersMap.carol,
+    };
+    const norm = findNormHolder(allThreeWeeks, names, 3);
+    return norm && norm.uid === 'bob' && norm.winPct === 0.5;
+  })()
+);
+check(
+  'findNormHolder: nobody eligible — fullParticipationCount matches no one -> null',
+  findNormHolder(usersMap, names, 5) === null
+);
+check(
+  'findNormHolder: fullParticipationCount of 0 (no weeks scored yet this period) -> null, never "everyone with weeksCounted 0"',
+  findNormHolder(usersMap, names, 0) === null
+);
+check(
+  'findNormHolder: no usersMap at all -> null, not a crash',
+  findNormHolder({}, names, 3) === null && findNormHolder(undefined, names, 3) === null
+);
+check(
+  'findNormHolder: a tie on win% is broken toward fewer correct picks being the clearer "worst" (same tiebreak rankStandings already uses)',
+  (() => {
+    const tiedUsers = {
+      fewerCorrect: { correct: 2, incorrect: 8, push: 0, weeksCounted: 4 }, // .2
+      moreCorrect: { correct: 4, incorrect: 16, push: 0, weeksCounted: 4 }, // .2, same pct, more decided picks
+    };
+    const norm = findNormHolder(tiedUsers, {}, 4);
+    return norm && norm.uid === 'fewerCorrect';
+  })()
+);
+check(
+  'findNormHolder: return shape has exactly the documented fields',
+  (() => {
+    const norm = findNormHolder(usersMap, names, 3);
+    const keys = Object.keys(norm).sort();
+    return JSON.stringify(keys) === JSON.stringify(['correct', 'incorrect', 'name', 'push', 'uid', 'weeksCounted', 'winPct'].sort());
+  })()
+);
 
 const allPass = results.every((r) => r.pass);
 console.log(`\n${allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'} (${results.filter((r) => r.pass).length}/${results.length})`);

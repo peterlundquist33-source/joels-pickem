@@ -20,6 +20,7 @@ import {
   periodLabel,
   quarterCountdownText,
   mergeIntoStandings,
+  fullParticipationWeeks,
 } from '../lib/score-logic.mjs';
 
 const results = [];
@@ -223,6 +224,23 @@ check(
     deepEqual(fromScratch.carol, { correct: 4, incorrect: 0, push: 0, weeksCounted: 1 })
   );
 }
+
+// --- fullParticipationWeeks ----------------------------------------------
+// The Norm (and every other period prize) is only won by someone who
+// played every week of the period, per the real pool's rule.
+check('fullParticipationWeeks: q1 -> 4', fullParticipationWeeks('q1') === 4);
+check('fullParticipationWeeks: q2 -> 4', fullParticipationWeeks('q2') === 4);
+check('fullParticipationWeeks: q3 -> 4', fullParticipationWeeks('q3') === 4);
+check('fullParticipationWeeks: q4 -> 4', fullParticipationWeeks('q4') === 4);
+check('fullParticipationWeeks: weeks17_18 -> 2, never 4', fullParticipationWeeks('weeks17_18') === 2);
+check(
+  'fullParticipationWeeks: season -> whatever weeksScoredThisSeason the caller passes, not hardcoded 18',
+  fullParticipationWeeks('season', 16) === 16 && fullParticipationWeeks('season', 3) === 3
+);
+check(
+  'fullParticipationWeeks: season with no weeksScoredThisSeason supplied -> 0 (nobody eligible yet), not 18',
+  fullParticipationWeeks('season') === 0
+);
 
 const allPass = results.every((r) => r.pass);
 console.log(`\n${allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'} (${results.filter((r) => r.pass).length}/${results.length})`);

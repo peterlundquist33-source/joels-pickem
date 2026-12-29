@@ -5,10 +5,10 @@
  * individual picks are ever private). lib/standings-render.mjs does all the
  * actual sorting/shaping; this file is just fetch + render + tab switching.
  */
-import { rankStandings } from './lib/standings-render.mjs';
+import { rankStandings, findNormHolder } from './lib/standings-render.mjs';
 import { mostRecentResult } from './lib/results-banner.mjs';
 import { pickCurrentWeek } from './lib/current-week.mjs';
-import { quarterCountdownText } from './lib/score-logic.mjs';
+import { quarterCountdownText, fullParticipationWeeks } from './lib/score-logic.mjs';
 
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const db = firebase.firestore();
@@ -21,6 +21,42 @@ const bodyEl = document.getElementById('standings-body');
 const tabs = [...document.querySelectorAll('.standings-tab')];
 const resultsBannerEl = document.getElementById('results-banner');
 const quarterCountdownEl = document.getElementById('quarter-countdown');
+const normCalloutEl = document.getElementById('norm-callout');
+
+/** handicapperResults docs — one per scored week, unconditionally, written
+ * by tools/score-week.mjs regardless of who did or didn't submit picks that
+ * week. Fetched once and cached (as a promise, so concurrent callers before
+ * it resolves share the one in-flight request rather than double-fetching):
+ * showResultsBanner needs it for the "results are in" banner, and
+ * getWeeksScoredThisSeason (below) needs it as the authoritative count of
+ * "how many weeks have been scored so far this season" for Norm
+ * eligibility — see lib/score-logic.mjs#fullParticipationWeeks for why that
+ * count, and not some derivation from the standings doc itself, is the
+ * defensible source. */
+let resultsDocsPromise = null;
+function loadResultsDocs() {
+  if (!resultsDocsPromise) {
+    resultsDocsPromise = db.collection('handicapperResults').get().then((snap) => {
+      const docs = [];
+      snap.forEach((doc) => docs.push({ id: doc.id, data: doc.data() }));
+      return docs;
+    });
+  }
+  return resultsDocsPromise;
+}
+
+/** -> how many weeks have been scored so far this season (0 if the read
+ * fails or nothing's been scored yet — the safe default, since
+ * fullParticipationWeeks('season', 0) makes findNormHolder return null,
+ * i.e. "nobody's eligible yet" rather than a wrong/misleading holder). */
+async function getWeeksScoredThisSeason() {
+  try {
+    return (await loadResultsDocs()).length;
+  } catch (err) {
+    console.error('Could not determine weeks scored this season:', err);
+    return 0;
+  }
+}
 
 /** Feature 4: "Week N results are in" banner. Reads handicapperResults
  * (public read, same collection the rest of this page already treats as
@@ -29,9 +65,7 @@ const quarterCountdownEl = document.getElementById('quarter-countdown');
  * rather than blocking the rest of the page on a read error. */
 async function showResultsBanner() {
   try {
-    const snap = await db.collection('handicapperResults').get();
-    const docs = [];
-    snap.forEach((doc) => docs.push({ id: doc.id, data: doc.data() }));
+    const docs = await loadResultsDocs();
     const latest = mostRecentResult(docs);
     if (!latest) return;
     const week = latest.data.week || latest.id;
@@ -106,11 +140,49 @@ function renderRows(ranked) {
   });
 }
 
+// Real historical dollar amounts from the pool's own 20+ year culture
+// (Joel Newby's original kickoff email) — flavor text only. The site never
+// tracks real payments; money is handled by a third party, as always.
+const NORM_AMOUNTS = { q1: 70, q2: 70, q3: 70, q4: 70, weeks17_18: 50, season: 180 };
+
+/** Feature: "The Norm" callout — who currently holds the period's
+ * last-place consolation prize, per the real pool rule that you're only
+ * eligible for ANY prize in a period (Norm included) if you played every
+ * week of it. Uses the tab button's own visible label (e.g. "Q1", "Weeks
+ * 17/18", "Season") so the wording never drifts from what's already on the
+ * page. Fails silently like the other soft features on this page — a
+ * lookup error hides the callout rather than blocking the rest of the
+ * page. */
+async function showNormCallout(period, usersMap) {
+  try {
+    const weeksScoredThisSeason = period === 'season' ? await getWeeksScoredThisSeason() : 0;
+    const fullWeeks = fullParticipationWeeks(period, weeksScoredThisSeason);
+    const norm = findNormHolder(usersMap, names, fullWeeks);
+    const tabLabel = document.querySelector(`.standings-tab[data-period="${period}"]`).textContent;
+
+    if (!norm) {
+      normCalloutEl.textContent = `Still early in ${tabLabel} — nobody's locked into the Norm yet (it only goes to someone who's played every week of the period).`;
+      normCalloutEl.hidden = false;
+      return;
+    }
+
+    const amount = NORM_AMOUNTS[period];
+    let text = `The Norm (${tabLabel} consolation prize) — ${norm.name} currently holds it.`;
+    if (amount) text += ` Historically worth $${amount} — bragging rights nobody wants, not a balance tracked here.`;
+    normCalloutEl.textContent = text;
+    normCalloutEl.hidden = false;
+  } catch (err) {
+    console.error('Could not compute the Norm callout:', err);
+    normCalloutEl.hidden = true;
+  }
+}
+
 async function showPeriod(period) {
   loadingEl.hidden = false;
   tableEl.hidden = true;
   emptyEl.hidden = true;
   updatedEl.hidden = true;
+  normCalloutEl.hidden = true;
 
   const doc = await loadPeriod(period);
   loadingEl.hidden = true;
@@ -127,6 +199,7 @@ async function showPeriod(period) {
     updatedEl.textContent = `Last updated ${dt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
     updatedEl.hidden = false;
   }
+  showNormCallout(period, usersMap);
 }
 
 tabs.forEach((tab) => {
