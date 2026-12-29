@@ -98,14 +98,20 @@ Firestore/Firebase Rules Admin-API work. The flow, in order:
    placeholder there rather than a guessed value — see its
    `UPDATE AFTER DEPLOY` comment.
 
-This was validated as far as it could be without billing: steps 1 and the
-`generateUploadUrl` call itself both succeed (the bucket-creation failure
-inside step 2 is where the billing wall actually bites — see above). A
-trivial `exports.hello = onRequest((req,res)=>res.send('hi'))` function was
-the first thing tried, specifically to separate "deploy tooling/mechanics
-problem" from "application code problem" before writing the real logic —
-it hit the exact same billing wall, confirming this isn't specific to the
-real function's code.
+This was validated as far as it could be without billing, in this order,
+specifically to separate "deploy tooling/mechanics problem" from
+"application code problem" before writing the real logic: step 1 (enabling
+the API) and the `generateUploadUrl` call itself both succeed and return a
+real upload URL. The failure is in the bucket-creation `generateUploadUrl`
+triggers behind the scenes (`Could not create bucket gcf-v2-uploads-...`),
+which a direct, unrelated `storage.buckets.insert` call against the same
+project reproduces with an unambiguous root cause: `"The billing account
+for the owning project is disabled in state absent"`. That confirms the
+wall is hit before any function-specific source (real or a trivial
+hello-world) would even get uploaded — it's a project-level, pre-upload
+blocker, not something caused by this function's code, runtime, or entry
+point. A separate literal hello-world deploy attempt wasn't needed to prove
+that, and wasn't run.
 
 ## Reused code, not reimplemented
 
