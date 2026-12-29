@@ -1,46 +1,52 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
-
 /* ==========================================================================
    HANDICAPPER (Joel's Pick'em League) — design system
-   Ported from the same tokens/components as Peter's chabels-dynasty site
-   (css/style.css there): dark ground, one orange accent, card-based layout,
-   generous whitespace, mono labels. Reused deliberately, not reinvented —
-   only the components this site actually needs are included below.
+   Light/minimal "clean SaaS app" look — made the site default 12/29/2026
+   after Peter approved it as a standings.html-only trial (see git history:
+   standings-light.css). Light gray-white ground, near-black text, one
+   indigo accent used sparingly, soft shadows, system font stack, generous
+   whitespace. Reused deliberately, not reinvented — only the components
+   this site actually needs are included below.
    ========================================================================== */
 
 :root {
-  --bg:         #0b0d12;
-  --bg-2:       #0f131a;
-  --surface:    #14171f;
-  --surface-2:  #1b2029;
-  --surface-3:  #232935;
-  --line:       #2b313d;
-  --line-2:     #39414f;
+  --bg:         #f7f8fa;
+  --bg-2:       #f1f2f6;
+  --surface:    #ffffff;
+  --surface-2:  #f4f5f8;
+  --surface-3:  #eceef2;
+  --line:       #e5e7eb;
+  --line-2:     #d8dbe1;
 
-  --text:       #eef1f6;
-  --text-2:     #aeb6c2;
-  --text-3:     #79828f;
+  --text:       #16181d;
+  --text-2:     #5b6472;
+  --text-3:     #8b93a1;
 
-  --accent:        #e8843c;
-  --accent-bright: #f6a163;
-  --accent-2:      #cf6f2c;
-  --accent-tint:   rgba(232, 132, 60, 0.11);
-  --accent-line:   rgba(232, 132, 60, 0.38);
-  --on-accent:     #16100a;
+  --accent:        #4f46e5;
+  --accent-bright: #4338ca;
+  --accent-2:      #4338ca;
+  --accent-tint:   rgba(79, 70, 229, 0.07);
+  --accent-line:   rgba(79, 70, 229, 0.32);
+  --on-accent:     #ffffff;
 
-  --pos:      #57c07d;  --pos-tint: rgba(87, 192, 125, 0.12);
-  --neg:      #e2635e;  --neg-tint: rgba(226, 99, 94, 0.12);
-  --info:     #6b8bff;  --info-tint: rgba(107, 139, 255, 0.14);
+  /* --pos is darker than the standings-light trial's #16a34a: that value
+     was only ever used in the trial's :root block (never rendered as
+     visible text on standings.html), and at ~3.3:1 on white it fails WCAG
+     AA for the small mono text (.pick-count, .row-save-status "✓ Saved")
+     that actually renders it on slate.html. #166534 holds ~6-7:1, with
+     comfortable margin even against the picked-row's accent-tint bg. */
+  --pos:  #166534; --pos-tint: rgba(22, 101, 52, 0.08);
+  --neg:  #dc2626; --neg-tint: rgba(220, 38, 38, 0.08);
+  --info: #2563eb; --info-tint: rgba(37, 99, 235, 0.08);
 
-  --font-display: "Oswald", "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body:    "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono:    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Helvetica, Arial, sans-serif;
+  --font-body:    -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, Helvetica, Arial, sans-serif;
+  --font-mono:    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  --r-sm: 6px;
-  --r:    10px;
+  --r-sm: 8px;
+  --r:    12px;
   --r-lg: 16px;
   --hair: 1px solid var(--line);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px -18px rgba(0, 0, 0, 0.72);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -16px rgba(15, 23, 42, 0.12);
   --ease: cubic-bezier(0.2, 0.6, 0.35, 1);
   --transition: color .15s var(--ease), background-color .15s var(--ease),
                 border-color .15s var(--ease), box-shadow .15s var(--ease),
@@ -86,13 +92,19 @@ h1, h2, h3, h4 {
   color: var(--text);
   line-height: 1.12;
 }
-h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: 0.01em; text-transform: uppercase; }
+h1 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 3.2vw, 1.9rem);
+  letter-spacing: 0;
+  text-transform: none;
+}
 h2 { font-size: 1.2rem; }
 h3 { font-size: 1.05rem; }
 
 .gold, .accent { color: var(--accent); }
 .mono { font-family: var(--font-mono); }
-.note { font-size: 0.88rem; color: var(--text-3); }
+.note { font-size: 0.88rem; color: var(--text-2); line-height: 1.55; }
 .muted { color: var(--text-3); font-weight: normal; }
 
 body, table, input, [class*="score"], [class*="rank"], [class*="stat"], .num {
@@ -141,20 +153,20 @@ body, table, input, [class*="score"], [class*="rank"], [class*="stat"], .num {
   box-shadow: 0 0 10px var(--accent-line);
 }
 .nav-logo .sub {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 0.55rem;
   font-weight: 400;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--text-3);
 }
 .nav-links { display: flex; align-items: center; gap: 1.6rem; }
 .nav-links a {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
   font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text-2);
   white-space: nowrap;
   position: relative;
@@ -195,9 +207,9 @@ body, table, input, [class*="score"], [class*="rank"], [class*="stat"], .num {
   text-align: center;
   padding: 2.2rem;
   color: var(--text-3);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 0.76rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   margin-top: 2rem;
 }
 
@@ -215,6 +227,9 @@ body, table, input, [class*="score"], [class*="rank"], [class*="stat"], .num {
   box-shadow: var(--shadow);
 }
 .slate-box, .standings-box { max-width: var(--measure); }
+.standings-box {
+  padding: clamp(1.5rem, 3vw, 2.25rem) clamp(1.5rem, 4vw, 2.5rem);
+}
 
 label {
   display: block;
@@ -351,7 +366,11 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   border-style: dashed;
   border-color: var(--line-2);
 }
-.game-row.locked .matchup, .game-row.locked .line { color: var(--text-3); }
+/* --text-2, not --text-3: on the new light surface-2 background, --text-3
+   drops to ~2.8:1 contrast — fails WCAG AA and reads as nearly illegible
+   grey-on-grey. --text-2 holds ~5.5:1, still visibly muted next to the
+   near-black --text used by an open row, but still clearly readable. */
+.game-row.locked .matchup, .game-row.locked .line { color: var(--text-2); }
 .game-row.locked.picked { border-color: var(--line-2); background: var(--surface-2); }
 
 .matchup { grid-area: matchup; font-weight: 600; color: var(--text); }
@@ -367,17 +386,22 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   gap: 0.3rem;
 }
 .lock-badge {
+  /* Solid chip (white text on --neg), not a tinted outline: a light tint
+     of --neg over the new light background only reaches ~3.9:1 for this
+     small 0.66rem text, under the 4.5:1 AA floor for normal-size text.
+     White-on-solid-red holds ~4.8:1 and is also a clearer "locked" signal
+     at a glance than a near-white chip would have been. */
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--neg);
+  color: #ffffff;
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: var(--neg-tint);
-  border: 1px solid rgba(226, 99, 94, 0.35);
+  background: var(--neg);
+  border: 1px solid var(--neg);
   border-radius: 999px;
   padding: 0.12rem 0.5rem;
 }
@@ -388,7 +412,11 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   color: var(--text-2);
 }
 .your-pick-locked b { color: var(--accent); font-family: var(--font-display); }
-.your-pick-locked .none { color: var(--text-3); font-style: italic; }
+/* --text-2, not --text-3: same contrast reasoning as .game-row.locked's
+   text above — text-3 on the locked row's surface-2 background is ~2.8:1
+   and unreadable; text-2 holds ~5.5:1. Italic still marks it as the "no
+   pick" case without relying on weak color alone. */
+.your-pick-locked .none { color: var(--text-2); font-style: italic; }
 
 .pick-buttons { grid-area: buttons; display: flex; gap: 0.5rem; margin-top: 0.3rem; align-items: center; }
 .pick-btn {
@@ -432,39 +460,48 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
 /* ---------- Standings page ---------- */
-.standings-tabs { display: flex; gap: 0.5rem; margin: 1rem 0 1.2rem; flex-wrap: wrap; }
+.standings-tabs { display: flex; gap: 0.4rem; margin: 1.4rem 0 1.5rem; flex-wrap: wrap; }
 .standings-tab {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0.5rem 0.9rem;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0.5rem 1rem;
   border: var(--hair);
   border-radius: var(--r-sm);
   color: var(--text-2);
-  background: var(--surface-2);
+  background: transparent;
+  border-color: transparent;
 }
-.standings-tab.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.standings-tab:hover:not(.active) { border-color: var(--accent-line); color: var(--text); }
+.standings-tab:hover:not(.active) { background: var(--surface-2); border-color: var(--line); color: var(--text); }
+.standings-tab.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 
-.data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--surface); border: var(--hair); border-radius: var(--r); overflow: hidden; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: var(--surface); border: var(--hair); border-radius: var(--r); overflow: hidden; }
 .data-table thead { background: var(--bg-2); }
 .data-table th {
-  padding: 0.75rem 0.9rem;
+  padding: 0.8rem 1.1rem;
   text-align: left;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-3);
   border-bottom: var(--hair);
   white-space: nowrap;
 }
-.data-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); color: var(--text-2); }
+.data-table td { padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--line); color: var(--text-2); }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table tbody tr:hover { background: var(--accent-tint); }
-.data-table td.rank { color: var(--accent); font-weight: 700; font-family: var(--font-display); }
+/* Rank column is neutral by default — accent is reserved for the leader's
+   row only (see #standings-body tr:first-child below), not every row. */
+.data-table td.rank { color: var(--text-3); font-weight: 600; font-family: var(--font-body); }
 .data-table td.name { color: var(--text); font-weight: 500; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; border-radius: var(--r); box-shadow: var(--shadow); }
+
+/* The standings leader's row: the one place accent color marks something
+   specific, per Peter's "use it sparingly" direction. */
+#standings-body tr:first-child { background: var(--accent-tint); }
+#standings-body tr:first-child td.rank { color: var(--accent); }
+#standings-body tr:first-child td.name { color: var(--text); font-weight: 700; }
