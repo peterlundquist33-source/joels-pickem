@@ -25,8 +25,7 @@
   var NAV = [
     { href: 'index.html', label: 'Home' },
     { href: 'slate.html', label: 'Make Picks' },
-    { href: 'standings.html', label: 'Standings' },
-    { href: 'commissioner.html', label: 'Commissioner' }
+    { href: 'standings.html', label: 'Standings' }
   ];
 
   function frag(html) {
@@ -66,4 +65,38 @@
   var fmount = document.getElementById('site-footer');
   if (fmount) fmount.replaceWith(footer);
   else document.body.appendChild(footer);
+
+  /* ---- Commissioner nav link: only for an actually-signed-in commissioner ----
+   * Left out of NAV entirely above (never in the initial markup) rather than
+   * rendered-then-hidden, since Peter's call (2026-12-29) was that it
+   * shouldn't show at all for anyone else, including on the login page
+   * before anyone's signed in. handicapperConfig/roles is a normal public
+   * read (same doc commissioner.html itself checks) — this is UX only, the
+   * real gate is the Firestore rule on the commissioner-only writes
+   * themselves. Fails closed: any error here just leaves the link out. */
+  try {
+    if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function' && window.FIREBASE_CONFIG) {
+      if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+      firebase.auth().onAuthStateChanged(function (user) {
+        if (!user) {
+          // Signed out (no page reload happens on logout) — drop the link
+          // immediately rather than leaving a stale one visible.
+          var existing = linkbox.querySelector('a[href="commissioner.html"]');
+          if (existing) existing.remove();
+          return;
+        }
+        firebase.firestore().collection('handicapperConfig').doc('roles').get().then(function (snap) {
+          var commissioners = (snap.exists && snap.data().commissioners) || [];
+          if (commissioners.indexOf(user.uid) === -1) return;
+          if (linkbox.querySelector('a[href="commissioner.html"]')) return; // onAuthStateChanged can refire
+          var href = 'commissioner.html';
+          var a = document.createElement('a');
+          a.href = href;
+          a.textContent = 'Commissioner';
+          if (isActive(href)) a.className = 'active';
+          linkbox.appendChild(a);
+        }).catch(function () {});
+      });
+    }
+  } catch (e) {}
 })();
