@@ -2,8 +2,10 @@
  * (signup.html/signup.js) — see auth-shared.js for the two bits of glue
  * both pages share (error messages, the roster-doc upsert).
  *
- * Google Sign-In note: the client code below is fully wired and confirmed
- * enabled (Peter turned it on 2026-12-29).
+ * Google sign-in button removed from the UI 2026-12-29 (Peter's call) —
+ * email/password only for now. The Google provider is still enabled on the
+ * Firebase project itself; this is a UI-only removal, not disabling it
+ * server-side.
  */
 firebase.initializeApp(window.FIREBASE_CONFIG);
 const auth = firebase.auth();
@@ -54,19 +56,6 @@ document.getElementById('forgot-btn').addEventListener('click', async () => {
     setStatus(`Password reset email sent to ${email} — check your inbox.`);
   } catch (err) {
     setStatus(friendlyAuthError(err), true);
-  }
-});
-
-document.getElementById('google-btn').addEventListener('click', async () => {
-  setStatus('Opening Google sign-in…');
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    const cred = await auth.signInWithPopup(provider);
-    await ensureUserDoc(db, cred.user);
-    setStatus('');
-  } catch (err) {
-    const msg = friendlyAuthError(err);
-    if (msg) setStatus(msg, true); else setStatus('');
   }
 });
 

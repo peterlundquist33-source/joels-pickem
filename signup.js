@@ -46,19 +46,6 @@ document.getElementById('signup-btn').addEventListener('click', async () => {
   }
 });
 
-document.getElementById('google-btn').addEventListener('click', async () => {
-  setStatus('Opening Google sign-in…');
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    const cred = await auth.signInWithPopup(provider);
-    await ensureUserDoc(db, cred.user);
-    setStatus('');
-  } catch (err) {
-    const msg = friendlyAuthError(err);
-    if (msg) setStatus(msg, true); else setStatus('');
-  }
-});
-
 document.getElementById('logout-btn').addEventListener('click', () => auth.signOut());
 
 auth.onAuthStateChanged((user) => {
