@@ -515,18 +515,24 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* The Norm's badge is deliberately NOT another numbered-tier pill — it's a
  * consolation/joke prize, not a top finish, so it gets a different visual
- * language entirely: a muted outline chip (dashed border, no icon, no
- * solid fill) rather than .place-badge's solid colored pill. */
+ * language entirely: a red outline chip (dashed border, no icon, no solid
+ * fill) rather than .place-badge's solid green pill. Red per Peter's call
+ * (2026-12-29), using the site's existing --neg color so it stays
+ * consistent with the one other place red already means something here
+ * (the game-lock/error states). */
 .norm-badge {
   display: inline-block;
-  color: var(--text-2);
+  color: var(--neg);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: var(--surface-2);
-  border: 1px dashed var(--line-2);
+  /* --neg-tint (8% alpha) measures ~4.27:1 for this small bold text, just
+     under WCAG AA's 4.5:1 — a lighter tint specific to this badge instead
+     of touching the shared variable, 4.61:1 here. */
+  background: rgba(220, 38, 38, 0.03);
+  border: 1px dashed var(--neg);
   border-radius: 999px;
   padding: 0.12rem 0.5rem;
   margin-left: 0.4rem;
