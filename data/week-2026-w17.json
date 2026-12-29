@@ -2,21 +2,119 @@
   "weekId": "2026-w17",
   "season": 2026,
   "week": 17,
-  "note": "Sample/seed data for Phase 2. Real team matchups and kickoff timestamps come from the real 2026 NFL week 17 schedule (same ESPN-derived source nfl-pickem bakes into lib/schedule-2026.json). Spreads/favored sides are INVENTED for this seed — no live odds source is wired up yet, matching the data-model.md field shapes exactly.",
+  "note": "Real matchups and kickoff timestamps from the real 2026 NFL week 17 ESPN schedule. Spreads/favored sides updated 2026-12-29 to the real DraftKings lines reported on ESPN's own scoreboard API (site.api.espn.com) for each game, replacing the earlier invented placeholder numbers. ESPN's schedule actually lists 16 week-17 games; this doc still only carries the original 14 (WSH at JAX and LAR at TB are not included here, matching no prior phase's scope). Three of these 14 games' kickoff times also look off vs. the live ESPN schedule (den-ne, kc-lac, phi-sf) but were left untouched since only spreads were in scope for this pass.",
   "games": {
-    "bal-cin": { "away": "BAL", "home": "CIN", "spread": -3,   "favored": "home", "slate": "thu", "kickoff": "2027-01-01T01:15:00Z" },
-    "den-ne":  { "away": "DEN", "home": "NE",  "spread": 6,    "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "kc-lac":  { "away": "KC",  "home": "LAC", "spread": 2.5,  "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "buf-mia": { "away": "BUF", "home": "MIA", "spread": 7,    "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "ind-cle": { "away": "IND", "home": "CLE", "spread": 3.5,  "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "min-nyj": { "away": "MIN", "home": "NYJ", "spread": 4,    "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "no-atl":  { "away": "NO",  "home": "ATL", "spread": 0,    "favored": "pickem", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "nyg-dal": { "away": "NYG", "home": "DAL", "spread": -5.5, "favored": "home", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "pit-ten": { "away": "PIT", "home": "TEN", "spread": 1.5,  "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "sea-car": { "away": "SEA", "home": "CAR", "spread": 9,    "favored": "away", "slate": "sun", "kickoff": "2027-01-03T18:00:00Z" },
-    "lv-ari":  { "away": "LV",  "home": "ARI", "spread": -2,   "favored": "home", "slate": "sun", "kickoff": "2027-01-03T21:05:00Z" },
-    "det-chi": { "away": "DET", "home": "CHI", "spread": 6.5,  "favored": "away", "slate": "sun", "kickoff": "2027-01-03T21:25:00Z" },
-    "phi-sf":  { "away": "PHI", "home": "SF",  "spread": 1,    "favored": "away", "slate": "sun", "kickoff": "2027-01-04T01:20:00Z" },
-    "hou-gb":  { "away": "HOU", "home": "GB",  "spread": -3,   "favored": "home", "slate": "mon", "kickoff": "2027-01-05T01:15:00Z" }
+    "bal-cin": {
+      "away": "BAL",
+      "home": "CIN",
+      "spread": -8.5,
+      "favored": "home",
+      "slate": "thu",
+      "kickoff": "2027-01-01T01:15:00Z"
+    },
+    "den-ne": {
+      "away": "DEN",
+      "home": "NE",
+      "spread": 3,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "kc-lac": {
+      "away": "KC",
+      "home": "LAC",
+      "spread": 7,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "buf-mia": {
+      "away": "BUF",
+      "home": "MIA",
+      "spread": 17.5,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "ind-cle": {
+      "away": "IND",
+      "home": "CLE",
+      "spread": -4.5,
+      "favored": "home",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "min-nyj": {
+      "away": "MIN",
+      "home": "NYJ",
+      "spread": 4.5,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "no-atl": {
+      "away": "NO",
+      "home": "ATL",
+      "spread": 3,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "nyg-dal": {
+      "away": "NYG",
+      "home": "DAL",
+      "spread": -3,
+      "favored": "home",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "pit-ten": {
+      "away": "PIT",
+      "home": "TEN",
+      "spread": 1.5,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "sea-car": {
+      "away": "SEA",
+      "home": "CAR",
+      "spread": 3,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T18:00:00Z"
+    },
+    "lv-ari": {
+      "away": "LV",
+      "home": "ARI",
+      "spread": 5.5,
+      "favored": "away",
+      "slate": "sun",
+      "kickoff": "2027-01-03T21:05:00Z"
+    },
+    "det-chi": {
+      "away": "DET",
+      "home": "CHI",
+      "spread": -4.5,
+      "favored": "home",
+      "slate": "sun",
+      "kickoff": "2027-01-03T21:25:00Z"
+    },
+    "phi-sf": {
+      "away": "PHI",
+      "home": "SF",
+      "spread": -17.5,
+      "favored": "home",
+      "slate": "sun",
+      "kickoff": "2027-01-04T01:20:00Z"
+    },
+    "hou-gb": {
+      "away": "HOU",
+      "home": "GB",
+      "spread": -3.5,
+      "favored": "home",
+      "slate": "mon",
+      "kickoff": "2027-01-05T01:15:00Z"
+    }
   }
 }

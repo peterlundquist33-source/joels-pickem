@@ -54,11 +54,29 @@ for (const key of ['thu', 'sun', 'mon']) {
 }
 
 // --- spread label text, matching the real sheets' "Favored Team -N" / "Pick" convention ---
+// bal-cin/kc-lac/ind-cle below are checked against the seed file's live values (real
+// DraftKings lines as of 2026-12-29 — see data/week-2026-w17.json's note), not hardcoded
+// invented numbers, so this intentionally tracks whatever the file currently says.
+// The pick'em case uses a small synthetic fixture instead: the real current week-17
+// slate has no actual 0-spread game, and spreadLabel's "Pick" branch shouldn't depend
+// on one happening to exist in whatever real lines are seeded at any given time.
 const byId = Object.fromEntries(Object.entries(week.games));
-check('favored-home game shows the home team\'s name with a minus sign', spreadLabel(byId['bal-cin'], teamName) === 'Cincinnati -3');
-check('favored-away game shows the away team\'s name with a minus sign', spreadLabel(byId['hou-gb'], teamName) === 'Green Bay -3');
-check('the seeded pick\'em game (no-atl) shows literally "Pick", not a number', spreadLabel(byId['no-atl'], teamName) === 'Pick');
-check('a non-integer spread renders with its decimal (e.g. -3.5, -2.5)', spreadLabel(byId['ind-cle'], teamName) === 'Indianapolis -3.5');
+check(
+  'favored-home game shows the home team\'s name with a minus sign',
+  spreadLabel(byId['bal-cin'], teamName) === `${teamName(byId['bal-cin'].home)} -${Math.abs(byId['bal-cin'].spread)}`
+);
+check(
+  'favored-away game shows the away team\'s name with a minus sign',
+  spreadLabel(byId['kc-lac'], teamName) === `${teamName(byId['kc-lac'].away)} -${Math.abs(byId['kc-lac'].spread)}`
+);
+check(
+  'a pick\'em game (synthetic fixture — real data has none right now) shows literally "Pick", not a number',
+  spreadLabel({ away: 'NO', home: 'ATL', spread: 0, favored: 'pickem' }, teamName) === 'Pick'
+);
+check(
+  'a non-integer spread renders with its decimal (e.g. -4.5)',
+  spreadLabel(byId['ind-cle'], teamName) === `${teamName(byId['ind-cle'].home)} -${Math.abs(byId['ind-cle'].spread)}` && !Number.isInteger(byId['ind-cle'].spread)
+);
 
 const allPass = results.every((r) => r.pass);
 console.log(`\n${allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'} (${results.filter((r) => r.pass).length}/${results.length})`);

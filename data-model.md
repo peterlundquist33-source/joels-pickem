@@ -33,11 +33,29 @@ One doc per week. `weekId` is `"<season>-w<week>"`, e.g. `"2026-w1"`.
 have no loop/filter construct, so per-game lock checks need O(1) lookup by
 key (`games.get([gameId, 'kickoff'], ...)`), not a scan.
 
-Writable by anyone, shape/size constrained only — same trust model the other
-five sites already use for their admin/schedule data (e.g. Rizzlers
-Pick'ems' own `weeks/{week}`, in the same combined rules file). There's no
-"commissioner" Auth role yet; locking down who can publish the week's lines
-is a Phase 2+ concern, not a security regression introduced here.
+**Phase 4 update:** writable only by a commissioner now (see
+`handicapperConfig/roles` below) — tightened from the original Phase-1
+public-write stopgap, now that a real commissioner identity exists.
+Shape/size checks are unchanged. Published/edited via `commissioner.html`.
+
+## `handicapperConfig/roles` (Phase 4)
+
+```
+{ commissioners: ["wj9oTMIULOPKSZRTaJIHfYF8NQ12", ...] }
+```
+
+One doc, one field: the list of uids allowed to publish `handicapperWeeks`
+and read anyone's `handicapperPicks`. Data-driven on purpose — not
+hardcoded into the rules text — so the real commissioner (Joel Newby) can
+take over next season by editing this one doc instead of editing
+`firestore.rules`. Public read (so client UI can check "am I the
+commissioner" with a normal read, same as every other public-read
+collection in this project); `allow write: if false` for every normal
+client — this doc is only ever set interactively via the Admin-bypass path
+(`gog api call firestore v1 firestore.projects.databases.documents.patch`
+against `rizzlers-pickems`), there's no commissioner-management UI.
+Currently holds just Peter's own test uid, standing in for Joel until he
+signs up for real.
 
 ## `handicapperPicks/{weekId}/users/{uid}`
 
@@ -71,11 +89,14 @@ stay fully editable. This is enforced in `firestore.rules`
 (`wolves-ticket-draft` repo), not in client code; see that repo's rules file
 for `handicapperWeeks` / `handicapperPicks`.
 
-Read is restricted to the doc's own owner (`request.auth.uid == uid`) — unlike
-the rest of the shared project's collections, which are all public-read.
-Picks shouldn't be visible to anyone else before they lock; a leaderboard
-that needs to read everyone's picks is Phase 2+ and can go through a Cloud
-Function or a post-lock read rule then.
+Read is restricted to the doc's own owner (`request.auth.uid == uid`) —
+unlike the rest of the shared project's collections, which are all
+public-read. Picks shouldn't be visible to anyone else before they lock.
+**Phase 4 update:** a commissioner (per `handicapperConfig/roles` above) can
+also read any user's picks doc — Joel, the pool's human commissioner, has
+always been the one who tells people results, so this gives him that
+reveal-suspense view directly rather than through a leaderboard. Every other
+non-owner, commissioner or not, is still denied exactly as before.
 
 ## `handicapperUsers/{uid}`
 

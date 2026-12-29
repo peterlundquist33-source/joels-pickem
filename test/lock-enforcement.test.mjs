@@ -16,12 +16,42 @@
  * the rizzlers-pickems project with the handicapperWeeks/handicapperPicks
  * blocks, AND Email/Password sign-in enabled for that project's Firebase
  * Auth. Both are one-time setup steps outside this script's control.
+ *
+ * handicapperWeeks write got tightened from public to commissioner-only
+ * (see test/commissioner-enforcement.test.mjs), so this test's own fixture
+ * seed can no longer use an unauthenticated public write either — it now
+ * shells out to `gog` for that one setup step via the same Admin-bypass
+ * pattern the rest of this project's interactive Admin API work uses.
+ * Requires a logged-in gog session for peterlundquist33@gmail.com with
+ * Firestore access on rizzlers-pickems (and GOG_KEYRING_PASSWORD set if the
+ * keyring needs unlocking non-interactively).
+ *
+ * Also cleans up its own throwaway handicapperWeeks/handicapperPicks docs
+ * and Auth user now (previously a known, documented gap — see README.md's
+ * Phase 1/2 verification note, which this fixes).
  */
+import { execFileSync } from 'node:child_process';
 
 const PROJECT_ID = 'rizzlers-pickems';
 const API_KEY = 'AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8'; // public web API key, not a secret
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 const IDENTITY_BASE = 'https://identitytoolkit.googleapis.com/v1';
+const DOC_NAME_BASE = `projects/${PROJECT_ID}/databases/(default)/documents`;
+
+/** Admin-bypass helper (fixture setup/teardown only — see header comment). */
+function gogAdmin(method, params, body) {
+  const args = [
+    'api', 'call', 'firestore', 'v1', `firestore.projects.databases.documents.${method}`,
+    '--quota-project', PROJECT_ID,
+    '-a', 'peterlundquist33@gmail.com',
+    '--params', JSON.stringify(params),
+    '-j',
+  ];
+  if (body !== undefined) args.push('--body', JSON.stringify(body));
+  if (method !== 'get') args.push('--allow-write', '--force');
+  const out = execFileSync('gog', args, { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+  return JSON.parse(out);
+}
 
 const results = [];
 function record(name, pass, detail) {
@@ -103,9 +133,10 @@ async function main() {
       }
     }
   };
-  const seedRes = await firestoreRequest('PATCH', `handicapperWeeks/${weekId}`, { body: weekDoc });
-  if (!seedRes.ok) {
-    console.error('Setup failed: could not seed handicapperWeeks doc.', seedRes.status, JSON.stringify(seedRes.json));
+  try {
+    gogAdmin('patch', { name: `${DOC_NAME_BASE}/handicapperWeeks/${weekId}` }, weekDoc);
+  } catch (err) {
+    console.error('Setup failed: could not seed handicapperWeeks doc via Admin-bypass.', err.message);
     process.exit(1);
   }
   console.log(`Seeded handicapperWeeks/${weekId}: ${lockedGameId} kicks off at ${lockedKickoff.toISOString()}, ${openGameId} at ${openKickoff.toISOString()}.`);
@@ -198,6 +229,23 @@ async function main() {
   // --- Read back the doc for a sanity check (owner-only read) -------------
   const readBack = await firestoreRequest('GET', picksPath, { idToken });
   console.log('Final doc state:', JSON.stringify(readBack.json?.fields || readBack.json, null, 2));
+
+  // --- Cleanup: this used to be a documented gap (README.md's Phase 1/2
+  // verification note) — now deletes everything this run created, pass or
+  // fail, via the same Admin-bypass path used to seed it. -----------------
+  try {
+    gogAdmin('delete', { name: `${DOC_NAME_BASE}/handicapperWeeks/${weekId}` });
+    gogAdmin('delete', { name: `${DOC_NAME_BASE}/handicapperPicks/${weekId}/users/${uid}` });
+    console.log(`Cleaned up handicapperWeeks/${weekId} and handicapperPicks/${weekId}/users/${uid}.`);
+  } catch (err) {
+    console.error('Cleanup warning: could not delete test docs:', err.message);
+  }
+  try {
+    await identityCall('accounts:delete', { idToken });
+    console.log(`Deleted test auth user ${email}.`);
+  } catch (err) {
+    console.error('Cleanup warning: could not delete test auth user:', err.message);
+  }
 
   const allPass = results.every((r) => r.pass);
   console.log(`\n${allPass ? 'ALL CHECKS PASSED' : 'SOME CHECKS FAILED'} (${results.filter((r) => r.pass).length}/${results.length})`);

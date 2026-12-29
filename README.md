@@ -11,7 +11,7 @@ actual kickoff time, period.** That has to be enforced for real, server-side
 — not just hidden in the UI — because this is a real competitive pool, not a
 handful of trusted friends.
 
-## Status: Phases 1-3 built
+## Status: Phases 1-4 built
 
 1. **Real per-person login.** `index.html` + `app.js` — sign up, log in, log
    out, Google Sign-In (client-wired; see "Known gap" below), LOCAL auth
@@ -32,6 +32,7 @@ handful of trusted friends.
    — same tokens/components, this site's own nav items and content. A
    "HANDICAPPER" wordmark sits in the nav logo and footer.
 5. **Automated ATS scoring (Phase 3).** See below.
+6. **Commissioner view (Phase 4).** See below.
 
 ## Phase 1/2 verification
 
@@ -146,6 +147,46 @@ reads `handicapperStandings` directly (public, no auth needed to view),
 looks up display names from `handicapperUsers`, sorted by ATS win%
 (`lib/standings-render.mjs`).
 
+## Phase 4: commissioner view
+
+A data-driven commissioner role (`handicapperConfig/roles.commissioners`,
+see `data-model.md`) replaces two Phase-1-era stopgaps: `handicapperWeeks`
+write used to be open to anyone (no commissioner identity existed yet) and
+`handicapperPicks` was read-only to its own owner with no exception. Now:
+
+- `handicapperWeeks` write is commissioner-only (shape/size checks
+  unchanged) — tightened, not loosened, a deliberate security improvement.
+- `handicapperPicks` read allows the owner (unchanged) OR a commissioner
+  (new) — every other user is still denied, exactly as before.
+
+`commissioner.html` / `commissioner.js` — gated client-side by a normal
+(public) read of `handicapperConfig/roles` ("are you in the commissioners
+list"), with the real enforcement living in the Firestore rule itself, not
+the client check. Two tools once past the gate: a picks viewer (pick a
+week, see every user's actual picks rendered as real matchup/side text via
+`lib/slate-render.mjs`/`lib/team-names.mjs` — not raw gameId/team values),
+and a line-setting editor (create or edit a `handicapperWeeks` doc —
+season/week plus a repeatable game list, writing the exact same schema
+`slate.html`/`standings.html` already consume).
+
+**End-to-end test.** `test/commissioner-enforcement.test.mjs` proves, with
+real Firestore REST calls using real throwaway Firebase Auth users' own ID
+tokens (never the Admin-bypass path for the actual assertions): a
+non-commissioner still can't read another user's picks, a commissioner can,
+a non-commissioner can no longer write `handicapperWeeks` (confirming the
+tightening actually took effect), and a commissioner can. Rather than sign
+in as Peter's real production commissioner uid — which would need his
+actual password — it adds its own throwaway uid to
+`handicapperConfig/roles.commissioners` for the run and removes it
+afterward; see that file's header for the full reasoning. Cleans up every
+doc/user it creates.
+
+`test/lock-enforcement.test.mjs`'s own fixture seed had to move from an
+unauthenticated public write to the same Admin-bypass pattern, since
+`handicapperWeeks` write is no longer public — see that file's updated
+header. It also now cleans up its throwaway docs/user (a previously
+documented gap).
+
 ## Infra
 
 Shared Firebase project `rizzlers-pickems` — the same one that already
@@ -164,5 +205,10 @@ Rizzlers Pick'ems already has in the same database — see `data-model.md`.
 - `node test/score-logic.test.mjs` — ATS grading / standings-merge math (pure).
 - `node test/standings-render.test.mjs` — standings sort/rank logic (pure).
 - `node test/lock-enforcement.test.mjs` — real Firestore, proves the kickoff lock.
+  Needs a logged-in `gog` session for `peterlundquist33@gmail.com` with Firestore
+  access on `rizzlers-pickems` (fixture seed uses the Admin-bypass path).
 - `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=... node test/score-week-integration.test.mjs`
   — real Firestore, proves the Phase 3 scoring pipeline end to end.
+- `node test/commissioner-enforcement.test.mjs` — real Firestore, proves the
+  Phase 4 commissioner read/write rules. Same `gog` session requirement as
+  `lock-enforcement.test.mjs` above.

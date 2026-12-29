@@ -31,9 +31,26 @@ function handicapperSlotWritable(weekId, field) {
              && (oldVal == null || request.time < handicapperGameKickoff(weekId, oldVal.gameId))
              && (newVal == null || request.time < handicapperGameKickoff(weekId, newVal.gameId)));
 }
+// Commissioner role: data-driven, not hardcoded into rules text, so the
+// real commissioner (Joel Newby) can take over next season by changing
+// this one doc instead of editing rules. Public read (client UI checks
+// "am I the commissioner" with a normal read); write: if false for every
+// normal client — only ever set interactively via the Admin-bypass path.
+match /handicapperConfig/roles {
+  allow read: if true;
+  allow write: if false;
+}
+function handicapperIsCommissioner() {
+  return request.auth != null
+         && request.auth.uid in get(/databases/$(database)/documents/handicapperConfig/roles).data.commissioners;
+}
 match /handicapperWeeks/{weekId} {
   allow read: if true;
-  allow write: if request.resource.data.keys().hasOnly(['season', 'week', 'games'])
+  // Tightened from Phase-1-era public-write (a stopgap before any real
+  // commissioner identity existed) to commissioner-only, now that
+  // handicapperConfig/roles gives us one. Shape/size checks unchanged.
+  allow write: if handicapperIsCommissioner()
+               && request.resource.data.keys().hasOnly(['season', 'week', 'games'])
                && request.resource.data.season is int
                && request.resource.data.week is int
                && request.resource.data.week >= 1 && request.resource.data.week <= 18
@@ -42,7 +59,12 @@ match /handicapperWeeks/{weekId} {
   allow delete: if false;
 }
 match /handicapperPicks/{weekId}/users/{uid} {
-  allow read: if request.auth != null && request.auth.uid == uid;
+  // Owner can always read their own picks; the commissioner can read
+  // anyone's (same get()-based cross-document lookup pattern used above
+  // and by handicapperGameKickoff below) — Joel's reveal-suspense design
+  // stays intact for everyone else.
+  allow read: if request.auth != null
+               && (request.auth.uid == uid || handicapperIsCommissioner());
   allow create, update: if request.auth != null
                && request.auth.uid == uid
                && request.resource.data.keys().hasOnly(['week', 'uid', 'pick1', 'pick2', 'pick3', 'pick4', 'updatedAt'])

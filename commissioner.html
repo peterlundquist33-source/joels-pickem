@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Handicapper — Commissioner</title>
+<meta name="description" content="Commissioner tools for The Handicapper: view picks and set this week's lines.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="site-nav"></div>
+
+<main class="box commissioner-box">
+  <header class="slate-header">
+    <h1>Commissioner</h1>
+    <div class="slate-who">
+      <span id="who"></span>
+      <button id="logout-btn" type="button" class="link-btn">Log out</button>
+    </div>
+  </header>
+
+  <p id="gate-checking" class="note">Checking commissioner access…</p>
+
+  <section id="gate-logged-out" hidden>
+    <p class="note">You need to be logged in to view this page. <a href="index.html">Log in</a>.</p>
+  </section>
+
+  <section id="gate-denied" hidden>
+    <p class="note">You're not a commissioner for The Handicapper. If this is a mistake, ask Joel to add your account.</p>
+  </section>
+
+  <section id="commissioner-ui" hidden>
+    <p class="note">
+      Only commissioners can see this page's data — the Firestore rules
+      enforce that directly, this page just reflects it. Pick a week below
+      to see who's picked what, or to create/edit that week's lines.
+    </p>
+
+    <label>Week
+      <select id="week-select"></select>
+    </label>
+
+    <h2>Picks</h2>
+    <p id="picks-status" class="note"></p>
+    <div class="table-scroll" id="picks-table-wrap" hidden>
+      <table class="data-table picks-table">
+        <thead><tr id="picks-head-row"></tr></thead>
+        <tbody id="picks-body"></tbody>
+      </table>
+    </div>
+
+    <h2>Set this week's lines</h2>
+    <p class="note">
+      Create a new week or edit an existing one. Saving overwrites the
+      whole <code>handicapperWeeks</code> doc for this week — the rest of
+      the site (Make Picks, Standings) reads it the same way either way.
+    </p>
+    <p id="editor-week-id" class="note"></p>
+    <button id="new-week-btn" type="button" class="link-btn">Start a new week</button>
+
+    <form id="editor-form">
+      <label>Season <input id="season-input" type="number" step="1" required></label>
+      <label>Week (1-18) <input id="week-input" type="number" min="1" max="18" step="1" required></label>
+
+      <div id="games-list"></div>
+      <button id="add-game-btn" type="button" class="link-btn">+ Add game</button>
+
+      <div class="btn-row">
+        <button id="save-week-btn" type="submit">Save week</button>
+      </div>
+      <p id="editor-status" class="status" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.14.1/firebase-firestore-compat.min.js"></script>
+<script>
+/* Same shared Firebase project as the rest of the site — see index.html for
+   why these are public identifiers, not secrets. */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCtUp7DYEjdE5i_Vt9oTqzpmNAgHP32xy8",
+  authDomain: "rizzlers-pickems.firebaseapp.com",
+  projectId: "rizzlers-pickems",
+  storageBucket: "rizzlers-pickems.firebasestorage.app",
+  messagingSenderId: "401907218298",
+  appId: "1:401907218298:web:795ef076067ee1926b88c3"
+};
+</script>
+<script src="site.js"></script>
+<script type="module" src="commissioner.js"></script>
+</body>
+</html>

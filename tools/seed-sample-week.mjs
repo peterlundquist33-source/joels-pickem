@@ -1,19 +1,28 @@
 #!/usr/bin/env node
 /*
  * Seed one sample week into the REAL rizzlers-pickems Firestore project, at
- * handicapperWeeks/{weekId} — the collection Joel's Pick'em League's rules
- * leave public-write/shape-checked-only (no Auth required), same trust model
- * as the rest of this shared project's admin/schedule data. See data-model.md.
+ * handicapperWeeks/{weekId}.
  *
- * This is what makes slate.html render against real data instead of a
- * hardcoded fixture: the client fetches handicapperWeeks the same way it
- * will once Joel (or some future admin tool) is publishing real weeks.
+ * SUPERSEDED as of Phase 4: handicapperWeeks write used to be public (no
+ * Auth required, shape-checked only — same trust model as the rest of this
+ * shared project's admin/schedule data), which is what let this script do a
+ * plain unauthenticated PATCH. It's now commissioner-only (see
+ * data-model.md's handicapperConfig/roles section), so this script's bare
+ * fetch() PATCH below will get PERMISSION_DENIED. The real way to publish a
+ * week now is commissioner.html's line-setting editor (signed in as a
+ * commissioner), or — for one-off interactive seeding exactly like this
+ * script used to do — the same Admin-bypass pattern
+ * (`gog api call firestore v1 firestore.projects.databases.documents.patch
+ * --quota-project rizzlers-pickems -a peterlundquist33@gmail.com ...`) used
+ * throughout this project's own interactive Admin API work. Left as-is
+ * (rather than rewritten to shell out to gog) since it's a dev-only seeding
+ * tool, not part of the shipped site; this comment is the documented gap.
  *
  * Source data: data/week-2026-w17.json — team matchups and kickoff times are
  * the real 2026 NFL week 17 schedule (same ESPN-derived source nfl-pickem's
  * tools/fetch_schedule.py bakes into lib/schedule-2026.json); spreads and
- * favored sides are invented for this seed, since no live odds feed is wired
- * up yet (documented in that JSON file's own "note" field too).
+ * favored sides were updated 2026-12-29 to real DraftKings lines (see that
+ * file's own "note" field).
  *
  * Usage: node tools/seed-sample-week.mjs [path-to-week-json]
  */

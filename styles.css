@@ -504,4 +504,44 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
    specific, per Peter's "use it sparingly" direction. */
 #standings-body tr:first-child { background: var(--accent-tint); }
 #standings-body tr:first-child td.rank { color: var(--accent); }
+
+/* ---------- Commissioner page ---------- */
+.commissioner-box { max-width: var(--measure); }
+.commissioner-box h2 { margin: 1.8rem 0 0.5rem; font-size: 1.1rem; color: var(--text); }
+.commissioner-box select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--surface);
+  border: var(--hair);
+  border-radius: var(--r-sm);
+  padding: 0.5rem 0.6rem;
+}
+#week-select { max-width: 360px; }
+
+.picks-table .pick-cell { font-size: 0.85rem; line-height: 1.5; }
+.pick-cell-empty { color: var(--text-3); font-style: italic; }
+.pick-cell-matchup { display: block; color: var(--text-2); }
+.pick-cell-line { display: block; font-family: var(--font-mono); color: var(--text-3); font-size: 0.8rem; }
+.pick-cell-choice { display: block; }
+.pick-highlight { color: var(--accent); font-family: var(--font-display); }
+
+#editor-form { margin-top: 1rem; }
+.game-edit-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface-2);
+  border: var(--hair);
+  border-radius: var(--r-sm);
+  margin-bottom: 0.8rem;
+}
+.game-edit-row label { margin-bottom: 0; }
+.game-edit-row .g-remove { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 560px) { .game-edit-row { grid-template-columns: 1fr; } }
+#editor-week-id:not(:empty) { color: var(--info); margin-bottom: 0.6rem; }
 #standings-body tr:first-child td.name { color: var(--text); font-weight: 700; }
