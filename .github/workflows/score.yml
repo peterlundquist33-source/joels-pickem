@@ -14,12 +14,19 @@ name: Score week
 # Security Rules on handicapperResults/handicapperStandings; everyone else,
 # including a signed-in regular user, is hard-denied by the published rules
 # (wolves-ticket-draft/firestore.rules).
+#
+# No schedule trigger anymore (removed 2026-12-29, per Peter's request —
+# "that way it doesn't fire automatically at the wrong time or something").
+# The primary way to trigger scoring is now the "Score Completed Weeks"
+# button on commissioner.html (see functions/README.md for that Cloud
+# Function's design and deploy status). workflow_dispatch stays as a manual
+# fallback/debug path — e.g. if that function is ever down, or before it's
+# deployed at all. Both paths share the exact same "does a results doc
+# already exist for this week" guard, so they can't double-count a week
+# into the standings even if both are used — see functions/README.md's
+# "Do the GitHub Actions path and this function coexist safely?" section.
 
 on:
-  schedule:
-    # Tuesday mornings, after Monday Night Football has had time to finish
-    # and be marked final. Weekly during the NFL season (Sep-Jan).
-    - cron: "0 13 * 9-12,1 2"
   workflow_dispatch:
     inputs:
       week:

@@ -150,6 +150,31 @@ reads `handicapperStandings` directly (public, no auth needed to view),
 looks up display names from `handicapperUsers`, sorted by ATS win%
 (`lib/standings-render.mjs`).
 
+**A third trigger path: the commissioner's own button.** Besides the
+GitHub Actions workflow and an interactive Admin-bypass run, scoring can
+also be triggered directly from `commissioner.html`'s "Score Completed
+Weeks" button — built so a non-technical commissioner never needs GitHub
+access. It calls a Cloud Function (`functions/index.mjs`,
+`scoreCompletedWeeks`) that verifies the caller's real Firebase ID token
+server-side with the Firebase Admin SDK, checks the verified uid against
+the real `handicapperConfig/roles.commissioners` list, and only then runs
+the identical `lib/score-logic.mjs` / `lib/fetch-nfl-finals.mjs` functions
+`tools/score-week.mjs` uses — never a second copy of the ATS-grading or
+week-completeness logic. See `functions/README.md` for full deploy status;
+**as of 2026-12-29 this function is built but not deployed yet** — the
+`rizzlers-pickems` GCP project has no billing account linked, which Cloud
+Functions requires to exist at all regardless of actual usage, and that's
+a one-time action only Peter can take (not a tooling or code gap — see that
+README for the exact confirmed error and what he needs to do). Because of
+that, `.github/workflows/score.yml`'s manual `workflow_dispatch` trigger
+and interactive runs remain the only working ways to trigger scoring today;
+its old `schedule:` cron trigger was removed anyway, per Peter's request,
+so nothing fires unattended on a timer. `functions/README.md` also covers
+why the GitHub Actions path and this button can safely coexist once the
+function is live: both share the exact same "does
+`handicapperResults/{weekId}` already exist" guard before writing anything,
+so neither can double-count a week into the standings.
+
 ## Phase 4: commissioner view
 
 A data-driven commissioner role (`handicapperConfig/roles.commissioners`,

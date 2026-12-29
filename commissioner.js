@@ -29,6 +29,9 @@ const gateLoggedOutEl = document.getElementById('gate-logged-out');
 const commissionerUiEl = document.getElementById('commissioner-ui');
 const whoEl = document.getElementById('who');
 
+const scoreWeeksBtn = document.getElementById('score-weeks-btn');
+const scoreWeeksStatusEl = document.getElementById('score-weeks-status');
+
 const weekSelectEl = document.getElementById('week-select');
 const picksStatusEl = document.getElementById('picks-status');
 const picksTableWrapEl = document.getElementById('picks-table-wrap');
@@ -97,6 +100,56 @@ async function checkCommissioner(uid) {
   const commissioners = (snap.exists && snap.data().commissioners) || [];
   return commissioners.includes(uid);
 }
+
+/* ---------------- score completed weeks (Phase 3, third trigger path) ----------------
+ * Calls the scoreCompletedWeeks Cloud Function (functions/index.mjs) with
+ * the signed-in user's real Firebase ID token, attached the way the
+ * function expects: Authorization: Bearer <idToken>. The function does its
+ * OWN server-side verification of that token and its OWN check of the real
+ * handicapperConfig/roles.commissioners list — this button's visibility
+ * (gated behind checkCommissioner() above) is UX only, same as every other
+ * "commissioner" check on this page; the function never trusts this page's
+ * say-so about who's calling it.
+ *
+ * Reuses the exact same lib/score-logic.mjs / lib/fetch-nfl-finals.mjs
+ * functions tools/score-week.mjs and the GitHub Actions workflow use —
+ * this button is a third trigger for that one scoring pipeline, not a
+ * second implementation of it. See functions/README.md for deploy status:
+ * as of 2026-12-29 the function is written but not deployed yet (the
+ * rizzlers-pickems project has no billing account linked, which Cloud
+ * Functions requires regardless of actual usage — a one-time action only
+ * Peter can take), so SCORE_FUNCTION_URL below is a placeholder.
+ */
+// UPDATE AFTER DEPLOY: replace with the real URL functions/deploy.sh prints
+// (functions.get's serviceConfig.uri) once the function is actually
+// deployed — see functions/README.md. Left as an obvious non-URL rather
+// than a guessed real-looking one, so a stale placeholder fails loudly
+// (an unreachable host) instead of silently looking plausible.
+const SCORE_FUNCTION_URL = 'REPLACE-ME-after-deploy-see-functions-README';
+
+scoreWeeksBtn.addEventListener('click', async () => {
+  scoreWeeksStatusEl.classList.remove('error');
+  scoreWeeksBtn.disabled = true;
+  scoreWeeksStatusEl.textContent = 'Scoring…';
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("You're not signed in — log in and try again.");
+    const idToken = await user.getIdToken();
+    const res = await fetch(SCORE_FUNCTION_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}` },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || `Couldn't score (HTTP ${res.status}).`);
+    scoreWeeksStatusEl.textContent = body.message || 'Done.';
+  } catch (err) {
+    console.error(err);
+    scoreWeeksStatusEl.textContent = err.message || "Something went wrong — try again, or ask for help if it keeps failing.";
+    scoreWeeksStatusEl.classList.add('error');
+  } finally {
+    scoreWeeksBtn.disabled = false;
+  }
+});
 
 /* ---------------- shared data loads ---------------- */
 async function loadAllWeeks() {

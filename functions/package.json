@@ -1,0 +1,14 @@
+{
+  "name": "joels-pickem-functions",
+  "private": true,
+  "description": "Cloud Function backing commissioner.html's \"Score Completed Weeks\" button (Phase 3, third trigger path). See README.md in this directory.",
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^5.1.0"
+  }
+}
